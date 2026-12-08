@@ -146,8 +146,8 @@ VISION_PROVIDER = os.getenv("VISION_PROVIDER", "").lower().strip()
 VISION_MODEL    = os.getenv("VISION_MODEL", "")  # leave blank for provider default
 
 # API Keys — populate whichever provider(s) you have access to
-AGENTROUTER_API_KEY  = os.getenv("AGENTROUTER_API_KEY", "")    # AgentRouter (agentrouter.org / co.agentrouter.org)
-AGENTROUTER_BASE_URL = os.getenv("AGENTROUTER_BASE_URL", "https://co.agentrouter.org/v1").strip()
+AGENTROUTER_API_KEY  = os.getenv("AGENTROUTER_API_KEY", "")    # AgentRouter (agentrouter.org)
+AGENTROUTER_BASE_URL = os.getenv("AGENTROUTER_BASE_URL", "https://agentrouter.org/v1").strip()
 if AGENTROUTER_BASE_URL and not AGENTROUTER_BASE_URL.endswith("/"):
     AGENTROUTER_BASE_URL += "/"
 

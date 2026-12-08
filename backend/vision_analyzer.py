@@ -253,7 +253,7 @@ class VisionAnalyzer:
     def _call_vision_responses_endpoint(self, prompt_text: str, image_base64: str, model: str = None) -> str:
         """Call AgentRouter /v1/responses endpoint with image input for multimodal models."""
         import json, ssl, urllib.request, time
-        base = getattr(self, "_coaching_base_url", "https://agentrouter.org/v1/").rstrip("/")
+        base = (getattr(self, "_vision_base_url", "") or getattr(self, "_coaching_base_url", "https://agentrouter.org/v1/")).rstrip("/")
         if base.endswith("/v1"):
             url = base + "/responses"
         elif not base.endswith("/responses"):
@@ -262,8 +262,9 @@ class VisionAnalyzer:
             url = base
 
         target_model = model or getattr(self, "_vision_model", "") or "gpt-6.1-sol"
+        auth_key = getattr(self, "_vision_key", "") or getattr(self, "_coaching_key", "")
         headers = {
-            "Authorization": f"Bearer {getattr(self, '_coaching_key', '')}",
+            "Authorization": f"Bearer {auth_key}",
             "User-Agent": "codex_cli_rs/0.149.1",
             "Originator": "codex_cli_rs",
             "Content-Type": "application/json"
@@ -315,6 +316,8 @@ class VisionAnalyzer:
         self._vision_client = None
         self._vision_provider = "none"
         self._vision_model = ""
+        self._vision_key = ""
+        self._vision_base_url = ""
         self._coaching_client = None
         self._coaching_provider = "none"
         self._coaching_model = ""
@@ -339,6 +342,8 @@ class VisionAnalyzer:
                     }
                 self._vision_client = OpenAI(**client_kwargs)
                 self._vision_provider = name
+                self._vision_key = key_val
+                self._vision_base_url = base_url
                 self._vision_model = self._normalize_model(custom_vmodel or default_model)
                 logger.info(f"VisionAnalyzer vision client: provider={name}, model={self._vision_model}")
                 break
@@ -443,7 +448,7 @@ class VisionAnalyzer:
         def _call():
             models_to_try = [self._vision_model or "gpt-6.1-sol"]
             if self._vision_provider == "agentrouter":
-                for fb in ["gpt-6.1-sol", "gpt-6-astra"]:
+                for fb in ["gpt-6.1-sol", "gpt-5.6-sol"]:
                     if fb not in models_to_try:
                         models_to_try.append(fb)
 
@@ -510,14 +515,14 @@ class VisionAnalyzer:
         def _call():
             models_to_try = [self._coaching_model or "gpt-6.1-sol"]
             if self._coaching_provider == "agentrouter":
-                for fb in ["gpt-6.1-sol", "gpt-6-astra"]:
+                for fb in ["gpt-6.1-sol", "gpt-5.6-sol"]:
                     if fb not in models_to_try:
                         models_to_try.append(fb)
 
             last_err = None
             for m in models_to_try:
                 try:
-                    if m in ("gpt-6-astra", "gpt-6.1-sol"):
+                    if m in ("gpt-6.1-sol", "gpt-5.6-sol") or self._coaching_provider == "agentrouter":
                         ans = self._call_responses_endpoint(prompt, model=m)
                         if ans:
                             return ans

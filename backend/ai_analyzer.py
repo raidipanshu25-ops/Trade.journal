@@ -260,7 +260,7 @@ def _get_providers():
     nvidia_key = os.getenv("NVIDIA_NIM_API_KEY", NVIDIA_NIM_API_KEY)
 
     return [
-        (agent_key,      "agentrouter",      agent_url,                                                     "gpt-6-astra"),
+        (agent_key,      "agentrouter",      agent_url,                                                     "gpt-6.1-sol"),
         (openrouter_key, "openrouter",       "https://openrouter.ai/api/v1/",                               "openai/gpt-4o-mini"),
         (openai_key,     "openai",           "https://api.openai.com/v1/",                                  "gpt-4o-mini"),
         (gemini_key,     "gemini",           "https://generativelanguage.googleapis.com/v1beta/openai/",    "gemini-1.5-flash"),
@@ -434,9 +434,9 @@ class AIAnalyzer:
 
         try:
             def _call_api():
-                target_model = self._model or "gpt-6-astra"
+                target_model = self._model or "gpt-6.1-sol"
                 # Known-good fallback models on AgentRouter
-                AGENTROUTER_FALLBACKS = ["gpt-6-astra", "gpt-6.1-sol"]
+                AGENTROUTER_FALLBACKS = ["gpt-6.1-sol", "gpt-5.6-sol"]
 
                 models_to_try = [target_model]
                 # For AgentRouter, add known-good fallbacks after the user's chosen model
