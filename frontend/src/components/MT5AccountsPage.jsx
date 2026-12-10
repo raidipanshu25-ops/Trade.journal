@@ -49,7 +49,7 @@ function LocalMT5Panel({ health, onReconnect }) {
         <div style={{
           display: 'flex', alignItems: 'center', gap: '6px',
           background: 'var(--bg-3)', borderRadius: '999px',
-          padding: '5px 14px', fontSize: '0.75rem', fontWeight: 600,
+          padding: '5px 14px', fontSize: '0.84rem', fontWeight: 600,
         }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: connected ? 'var(--green)' : 'var(--red)', display: 'inline-block' }} />
           <span style={{ color: connected ? 'var(--green)' : 'var(--red)' }}>
@@ -58,7 +58,7 @@ function LocalMT5Panel({ health, onReconnect }) {
         </div>
       </div>
 
-      <div style={{ fontSize: '0.82rem', color: 'var(--text-1)', lineHeight: 1.7, marginBottom: '16px' }}>
+      <div style={{ fontSize: '0.92rem', color: 'var(--text-1)', lineHeight: 1.7, marginBottom: '16px' }}>
         {connected ? (
           <>✅ Your MetaTrader 5 desktop terminal is connected. Live data is streaming in real-time — positions, account info, and discipline checks are all active.</>
         ) : (
@@ -69,7 +69,7 @@ function LocalMT5Panel({ health, onReconnect }) {
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
         <button
           className="btn btn-primary"
-          style={{ fontSize: '0.78rem', padding: '7px 16px' }}
+          style={{ fontSize: '0.86rem', padding: '8px 16px' }}
           onClick={handleReconnect}
           disabled={reconnecting}
           id="mt5-reconnect-btn"
@@ -87,7 +87,7 @@ function LocalMT5Panel({ health, onReconnect }) {
         </button>
         <button
           className="btn btn-secondary"
-          style={{ fontSize: '0.78rem', padding: '7px 16px' }}
+          style={{ fontSize: '0.86rem', padding: '8px 16px' }}
           onClick={() => api.syncJournal()}
           disabled={!connected}
           id="mt5-sync-history-btn"
@@ -119,34 +119,34 @@ function AccountCard({ account, onDelete, onSync, onDeploy, syncing, deploying }
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-0)', fontFamily: 'var(--mono)' }}>#{account.login}</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', marginTop: '3px' }}>{account.server}</div>
+          <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-0)', fontFamily: 'var(--mono)' }}>#{account.login}</div>
+          <div style={{ fontSize: '0.86rem', color: 'var(--text-2)', marginTop: '3px' }}>{account.server}</div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--bg-3)', borderRadius: '999px', padding: '4px 12px', fontSize: '0.73rem', fontWeight: 600 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--bg-3)', borderRadius: '999px', padding: '5px 12px', fontSize: '0.82rem', fontWeight: 600 }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: color, display: 'inline-block' }} />
           <span style={{ color }}>{label}</span>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: '20px', fontSize: '0.75rem', color: 'var(--text-2)' }}>
+      <div style={{ display: 'flex', gap: '20px', fontSize: '0.84rem', color: 'var(--text-2)' }}>
         <span>MetaAPI ID: <span style={{ fontFamily: 'var(--mono)', color: 'var(--text-1)' }}>{account.metaapi_account_id ? account.metaapi_account_id.slice(0, 12) + '…' : '—'}</span></span>
         <span>Added: {account.created_at?.slice(0, 10) || '—'}</span>
       </div>
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
         {account.state !== 'DEPLOYED' && (
-          <button className="btn btn-primary" style={{ fontSize: '0.75rem', padding: '5px 12px' }} onClick={() => onDeploy(account.id)} disabled={deploying === account.id} id={`deploy-account-${account.id}`}>
+          <button className="btn btn-primary" style={{ fontSize: '0.84rem', padding: '6px 13px' }} onClick={() => onDeploy(account.id)} disabled={deploying === account.id} id={`deploy-account-${account.id}`}>
             {deploying === account.id ? (<><span className="loading-spinner" style={{ width: 11, height: 11, borderWidth: 2 }} /> Deploying…</>) : 'Deploy Now'}
           </button>
         )}
-        <button className="btn btn-secondary" style={{ fontSize: '0.75rem', padding: '5px 12px' }} onClick={() => onSync(account.id)} disabled={syncing === account.id || account.state !== 'DEPLOYED'} id={`sync-account-${account.id}`}>
+        <button className="btn btn-secondary" style={{ fontSize: '0.84rem', padding: '6px 13px' }} onClick={() => onSync(account.id)} disabled={syncing === account.id || account.state !== 'DEPLOYED'} id={`sync-account-${account.id}`}>
           {syncing === account.id ? (<><span className="loading-spinner" style={{ width: 11, height: 11, borderWidth: 2 }} /> Syncing…</>) : 'Sync History'}
         </button>
         {!confirmDelete ? (
-          <button className="btn" style={{ fontSize: '0.75rem', padding: '5px 12px', background: 'var(--red-dim)', color: 'var(--red)', border: '1px solid var(--red-border)' }} onClick={() => setConfirmDelete(true)} id={`delete-account-${account.id}`}>Remove</button>
+          <button className="btn" style={{ fontSize: '0.84rem', padding: '6px 13px', background: 'var(--red-dim)', color: 'var(--red)', border: '1px solid var(--red-border)' }} onClick={() => setConfirmDelete(true)} id={`delete-account-${account.id}`}>Remove</button>
         ) : (
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.73rem', color: 'var(--red)' }}>Sure?</span>
-            <button className="btn" style={{ fontSize: '0.73rem', padding: '4px 10px', background: 'var(--red)', color: '#fff', border: 'none' }} onClick={() => { onDelete(account.id); setConfirmDelete(false); }}>Yes, Remove</button>
-            <button className="btn btn-secondary" style={{ fontSize: '0.73rem', padding: '4px 10px' }} onClick={() => setConfirmDelete(false)}>Cancel</button>
+            <span style={{ fontSize: '0.82rem', color: 'var(--red)' }}>Sure?</span>
+            <button className="btn" style={{ fontSize: '0.82rem', padding: '5px 11px', background: 'var(--red)', color: '#fff', border: 'none' }} onClick={() => { onDelete(account.id); setConfirmDelete(false); }}>Yes, Remove</button>
+            <button className="btn btn-secondary" style={{ fontSize: '0.82rem', padding: '5px 11px' }} onClick={() => setConfirmDelete(false)}>Cancel</button>
           </div>
         )}
       </div>
@@ -187,7 +187,7 @@ function AddAccountForm({ onAdded }) {
             <input type="number" className="form-input" placeholder="e.g. 1234567" value={form.login} onChange={e => setForm(p => ({ ...p, login: e.target.value }))} id="mt5-account-login" />
           </div>
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Investor Password&nbsp;<span style={{ fontSize: '0.7rem', color: 'var(--green)', fontWeight: 500 }}>read-only</span></label>
+            <label className="form-label">Investor Password&nbsp;<span style={{ fontSize: '0.8rem', color: 'var(--green)', fontWeight: 500 }}>read-only</span></label>
             <input type="password" className="form-input" placeholder="Investor (read-only) password" value={form.password} onChange={e => setForm(p => ({ ...p, password: e.target.value }))} id="mt5-account-password" autoComplete="new-password" />
           </div>
         </div>
@@ -195,12 +195,12 @@ function AddAccountForm({ onAdded }) {
           <label className="form-label">Broker Server Name</label>
           <input type="text" className="form-input" placeholder="e.g. Exness-MT5Trial3 or ICMarkets-Live01" value={form.server} onChange={e => setForm(p => ({ ...p, server: e.target.value }))} id="mt5-account-server" />
         </div>
-        {error && <p style={{ color: 'var(--red)', fontSize: '0.78rem', margin: 0 }}>{error}</p>}
+        {error && <p style={{ color: 'var(--red)', fontSize: '0.86rem', margin: 0 }}>{error}</p>}
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <button className="btn btn-primary" type="submit" disabled={loading} id="add-mt5-account-btn">
             {loading ? (<><span className="loading-spinner" style={{ width: 13, height: 13, borderWidth: 2 }} /> Provisioning…</>) : 'Connect Account'}
           </button>
-          <p style={{ fontSize: '0.72rem', color: 'var(--text-2)', margin: 0 }}>Powered by MetaAPI cloud — no local MT5 install needed.</p>
+          <p style={{ fontSize: '0.84rem', color: 'var(--text-2)', margin: 0 }}>Powered by MetaAPI cloud — no local MT5 install needed.</p>
         </div>
       </form>
     </div>
@@ -260,10 +260,18 @@ export function MT5AccountsPage() {
   const handleReconnect = async () => {
     try {
       setGlobalMsg('Connecting to MetaTrader 5...');
+      if (mt5Mode === 'sync') {
+        const localPing = await api.pingLocalConnector();
+        if (localPing && localPing.ok) {
+          await api.startLocalSession({ backend_url: window.location.origin });
+        }
+      }
       const res = await api.reconnect();
       if (res.mt5_connected) {
-        setGlobalMsg('✅ MT5 reconnected successfully!');
+        setGlobalMsg('✅ MT5 connected successfully!');
         loadHealth();
+      } else if (res.status === 'locked') {
+        setGlobalMsg(`🔒 ${res.detail || 'MT5 is locked by Auto-Enforce rules.'}`);
       } else {
         // Poll for up to 10 seconds in case MT5 terminal process is initializing
         let connected = false;
@@ -280,7 +288,7 @@ export function MT5AccountsPage() {
           } catch (_) {}
         }
         if (!connected) {
-          setGlobalMsg(res.detail || '⚠️ MT5 connection failed. Please ensure MetaTrader 5 is open on your PC.');
+          setGlobalMsg(res.detail || '⚠️ MT5 connection failed. Please ensure MetaTrader 5 is installed/running on your PC.');
         }
       }
     } catch (err) {
@@ -293,31 +301,35 @@ export function MT5AccountsPage() {
     <div>
       <div className="page-header">
         <h2>MT5 Connection</h2>
-        <p>
-          {mt5Mode === 'local'
-            ? 'Connected to your local MetaTrader 5 desktop terminal for real-time data.'
-            : 'Connect MT5 accounts via MetaAPI cloud — no local terminal required.'}
-        </p>
       </div>
 
       {/* Mode indicator */}
       <div style={{
-        display: 'flex', gap: '10px', marginBottom: '20px',
+        display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap',
       }}>
         <div style={{
           background: mt5Mode === 'local' ? 'var(--green-dim)' : 'var(--bg-3)',
           border: `1px solid ${mt5Mode === 'local' ? 'var(--green-border)' : 'var(--border)'}`,
           borderRadius: 'var(--radius-m)', padding: '8px 16px',
-          fontSize: '0.78rem', fontWeight: 600,
+          fontSize: '0.86rem', fontWeight: 600,
           color: mt5Mode === 'local' ? 'var(--green)' : 'var(--text-2)',
         }}>
           🖥️ Local Mode {mt5Mode === 'local' ? '(Active)' : ''}
         </div>
         <div style={{
+          background: mt5Mode === 'sync' ? 'var(--green-dim)' : 'var(--bg-3)',
+          border: `1px solid ${mt5Mode === 'sync' ? 'var(--green-border)' : 'var(--border)'}`,
+          borderRadius: 'var(--radius-m)', padding: '8px 16px',
+          fontSize: '0.86rem', fontWeight: 600,
+          color: mt5Mode === 'sync' ? 'var(--green)' : 'var(--text-2)',
+        }}>
+          ⚡ Sync Agent {mt5Mode === 'sync' ? '(Active)' : ''}
+        </div>
+        <div style={{
           background: mt5Mode === 'cloud' ? 'var(--cyan-dim)' : 'var(--bg-3)',
           border: `1px solid ${mt5Mode === 'cloud' ? 'var(--cyan-border)' : 'var(--border)'}`,
           borderRadius: 'var(--radius-m)', padding: '8px 16px',
-          fontSize: '0.78rem', fontWeight: 600,
+          fontSize: '0.86rem', fontWeight: 600,
           color: mt5Mode === 'cloud' ? 'var(--cyan)' : 'var(--text-2)',
         }}>
           ☁️ Cloud Mode {mt5Mode === 'cloud' ? '(Active)' : ''}
@@ -331,8 +343,8 @@ export function MT5AccountsPage() {
         </div>
       )}
 
-      {/* Local mode: connection panel */}
-      {mt5Mode === 'local' && (
+      {/* Local / Sync mode: connection panel */}
+      {(mt5Mode === 'local' || mt5Mode === 'sync') && (
         <LocalMT5Panel health={health} onReconnect={handleReconnect} />
       )}
 
@@ -347,8 +359,8 @@ export function MT5AccountsPage() {
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--cyan)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}>
               <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
             </svg>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-1)', lineHeight: 1.7 }}>
-              <strong style={{ color: 'var(--cyan)' }}>How it works:</strong> Enter your account number, broker server, and <em>investor password</em> (read-only). MetaAPI provisions a cloud terminal and syncs your trade history. You need a <a href="https://app.metaapi.cloud/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cyan)' }}>MetaAPI account</a> and your token in <code style={{ background: 'var(--bg-3)', padding: '1px 6px', borderRadius: 4, fontSize: '0.73rem' }}>backend/.env</code>.
+            <div style={{ fontSize: '0.9rem', color: 'var(--text-1)', lineHeight: 1.7 }}>
+              <strong style={{ color: 'var(--cyan)' }}>How it works:</strong> Enter your account number, broker server, and <em>investor password</em> (read-only). MetaAPI provisions a cloud terminal and syncs your trade history. You need a <a href="https://app.metaapi.cloud/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cyan)' }}>MetaAPI account</a> and your token in <code style={{ background: 'var(--bg-3)', padding: '2px 6px', borderRadius: 4, fontSize: '0.84rem' }}>backend/.env</code>.
             </div>
           </div>
           <AddAccountForm onAdded={loadAccounts} />
@@ -358,7 +370,7 @@ export function MT5AccountsPage() {
       {/* Cloud accounts list (always shown if any exist) */}
       {mt5Mode === 'cloud' && (
         <div style={{ marginTop: '28px' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '14px' }}>
+          <div style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '14px' }}>
             Cloud Accounts ({accounts.length})
           </div>
           {loading ? (
@@ -385,7 +397,7 @@ export function MT5AccountsPage() {
       {/* Config hint */}
       <div style={{
         marginTop: '28px', background: 'var(--bg-3)', borderRadius: 'var(--radius-m)',
-        padding: '12px 16px', fontSize: '0.73rem', color: 'var(--text-2)', lineHeight: 1.6,
+        padding: '12px 16px', fontSize: '0.85rem', color: 'var(--text-2)', lineHeight: 1.6,
       }}>
         💡 <strong>Switch modes:</strong> Set <code style={{ background: 'var(--bg-2)', padding: '1px 5px', borderRadius: 3 }}>MT5_MODE=local</code> or <code style={{ background: 'var(--bg-2)', padding: '1px 5px', borderRadius: 3 }}>MT5_MODE=cloud</code> in <code style={{ background: 'var(--bg-2)', padding: '1px 5px', borderRadius: 3 }}>backend/.env</code> and restart the server.
       </div>

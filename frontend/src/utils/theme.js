@@ -4,18 +4,18 @@
 
 export const THEME_PRESETS = [
   {
-    id: 'fundedfirm',
-    name: 'FundedFirm',
-    desc: 'FundedFirm-inspired',
-    accent: '#01FFA6',
-    accentDark: '#00D98E',
-    bgBase: '#000000',
-    bgSurface: '#0A0A0A',
-    bgRaised: '#111111',
-    borderColor: '#1F1F1F',
-    textPrimary: '#FFFFFF',
-    textSecondary: '#A0A0A0',
-    profit: '#22C55E',
+    id: 'landing',
+    name: 'Editorial Acid',
+    desc: 'Matches Trade.Journal Landing',
+    accent: '#D4FF3F',
+    accentDark: '#B8E62E',
+    bgBase: '#09090A',
+    bgSurface: '#0E0E10',
+    bgRaised: '#141416',
+    borderColor: '#26262B',
+    textPrimary: '#ECEAE4',
+    textSecondary: '#8B8B90',
+    profit: '#D4FF3F',
     loss: '#EF4444',
   },
   {
@@ -106,7 +106,7 @@ export function hexToRgb(hex) {
 }
 
 export function applyThemePreset(presetId) {
-  if (!presetId) presetId = 'fundedfirm';
+  if (!presetId || presetId === 'fundedfirm') presetId = 'landing';
 
   const el = document.documentElement;
 

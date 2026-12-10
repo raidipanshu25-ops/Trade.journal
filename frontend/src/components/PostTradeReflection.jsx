@@ -91,10 +91,10 @@ export function PostTradeReflection({ trade, onSubmit, onSkip }) {
             display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px',
           }}>📋</div>
           <div style={{ flex: 1 }}>
-            <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-0)' }}>
+            <h2 style={{ margin: 0, fontSize: '1.18rem', fontWeight: 700, color: 'var(--text-0)' }}>
               Post-Trade Reflection
             </h2>
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-2)' }}>
+            <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-2)' }}>
               Trade just closed · reflection closes in {secondsLeft}s
             </p>
           </div>
@@ -110,13 +110,13 @@ export function PostTradeReflection({ trade, onSubmit, onSkip }) {
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           }}>
             <div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Closed Trade</div>
-              <div style={{ fontWeight: 600, color: 'var(--text-0)', fontSize: '0.9rem' }}>
+              <div style={{ fontSize: '0.84rem', color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Closed Trade</div>
+              <div style={{ fontWeight: 600, color: 'var(--text-0)', fontSize: '0.94rem' }}>
                 {trade.symbol || 'Unknown'} · {trade.type === 0 ? 'BUY' : 'SELL'} · {trade.volume || trade.lots}L
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-2)' }}>P&amp;L</div>
+              <div style={{ fontSize: '0.84rem', color: 'var(--text-2)' }}>P&amp;L</div>
               <div style={{ fontWeight: 700, fontSize: '1rem', color: pnlColor, fontFamily: 'var(--mono)' }}>
                 {pnl >= 0 ? '+' : ''}{pnl?.toFixed(2)}
               </div>
@@ -148,7 +148,7 @@ export function PostTradeReflection({ trade, onSubmit, onSkip }) {
 
         {/* Optional Note */}
         <div style={{ marginBottom: '24px' }}>
-          <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-2)', marginBottom: '6px' }}>
+          <label style={{ display: 'block', fontSize: '0.84rem', color: 'var(--text-2)', marginBottom: '6px' }}>
             One-line note (optional)
           </label>
           <input

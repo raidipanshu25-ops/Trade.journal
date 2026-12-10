@@ -233,10 +233,9 @@ export function ChartVisionPage() {
 
   return (
     <div className="chart-vision-page">
-      <h1 className="page-title">Chart Vision AI</h1>
-      <p className="page-subtitle">
-        Capture charts from Exness WebTerminal • Vision AI analyzes patterns • Export training data
-      </p>
+      <div className="page-header">
+        <h2>Chart Vision AI</h2>
+      </div>
 
       {/* Vision provider info strip */}
       {aiStatus && (
@@ -244,26 +243,26 @@ export function ChartVisionPage() {
           display: 'flex',
           gap: 16,
           alignItems: 'center',
-          fontSize: '0.75rem',
+          fontSize: '0.86rem',
           color: 'var(--text-2)',
           background: 'var(--bg-2)',
           border: '1px solid var(--border)',
           borderRadius: 8,
-          padding: '8px 16px',
+          padding: '10px 16px',
           marginBottom: 16,
           flexWrap: 'wrap',
         }}>
           {aiStatus.vision?.available ? (
             <>
               <span style={{ color: 'var(--green)', fontWeight: 600 }}>● Vision AI Active</span>
-              <span><span style={{ color: 'var(--text-3)' }}>Vision: </span>
-                <code style={{ color: 'var(--cyan)', fontFamily: 'var(--mono)', fontSize: '0.7rem' }}>
+              <span><span style={{ color: 'var(--text-2)' }}>Vision: </span>
+                <code style={{ color: 'var(--cyan)', fontFamily: 'var(--mono)', fontSize: '0.82rem' }}>
                   {aiStatus.vision.vision_provider}/{aiStatus.vision.vision_model}
                 </code>
               </span>
               {aiStatus.vision.coaching_provider && aiStatus.vision.coaching_provider !== 'none' && (
-                <span><span style={{ color: 'var(--text-3)' }}>Coaching: </span>
-                  <code style={{ color: 'var(--cyan)', fontFamily: 'var(--mono)', fontSize: '0.7rem' }}>
+                <span><span style={{ color: 'var(--text-2)' }}>Coaching: </span>
+                  <code style={{ color: 'var(--cyan)', fontFamily: 'var(--mono)', fontSize: '0.82rem' }}>
                     {aiStatus.vision.coaching_provider}/{aiStatus.vision.coaching_model}
                   </code>
                 </span>

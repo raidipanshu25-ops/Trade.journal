@@ -179,7 +179,7 @@ export function OnboardingWizard({ syncToken, isConnected, onComplete, onSkip })
                 >
                   Download MT5 ↗
                 </a>
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-2)', marginTop: '12px', lineHeight: 1.4 }}>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-2)', marginTop: '12px', lineHeight: 1.5 }}>
                   Install it, login to your account, then click 'Yes' to continue.
                 </p>
               </div>
@@ -203,7 +203,7 @@ export function OnboardingWizard({ syncToken, isConnected, onComplete, onSkip })
             </h2>
             
             <div style={{ background: 'var(--bg-2)', padding: '16px', borderRadius: '8px', border: '1px solid var(--border)', marginBottom: '24px', marginTop: '24px' }}>
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-2)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>Your Sync Token</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-2)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>Your Sync Token</div>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <input 
                   type="text" 
@@ -231,7 +231,7 @@ export function OnboardingWizard({ syncToken, isConnected, onComplete, onSkip })
               <ol style={{ paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '16px', margin: 0 }}>
                 <li>
                   Install <strong>Python 3.11+</strong> from <a href="https://www.python.org/downloads/" target="_blank" rel="noreferrer" style={{ color: 'var(--cyan)', textDecoration: 'underline' }}>python.org</a>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', marginTop: '2px' }}>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-2)', marginTop: '4px' }}>
                     ⚠️ When installing, check the box: <em>"Add Python to PATH"</em>
                   </div>
                 </li>
@@ -259,13 +259,13 @@ export function OnboardingWizard({ syncToken, isConnected, onComplete, onSkip })
                       {downloading ? 'Downloading...' : 'Download MT5 Connector (.zip)'}
                     </button>
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-2)', marginTop: '6px' }}>
                     💡 You only need to download this ONCE on this PC.
                   </div>
                 </li>
                 <li>
                   Extract the zip, then <strong>double-click</strong> <code style={{ fontFamily: 'var(--mono)', color: 'var(--cyan)', background: 'var(--bg-0)', padding: '2px 6px', borderRadius: '4px' }}>run_connector.bat</code>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', marginTop: '4px' }}>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-2)', marginTop: '6px' }}>
                     This automatically registers the 1-click launcher and creates a desktop shortcut.
                   </div>
                 </li>

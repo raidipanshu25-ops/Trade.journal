@@ -117,7 +117,7 @@ function ConnectorTokenSection() {
           marginBottom: '16px', padding: '8px 12px', borderRadius: '8px',
           background: status.connected ? 'rgba(34,197,94,0.08)' : 'rgba(244,63,94,0.08)',
           border: `1px solid ${status.connected ? 'rgba(34,197,94,0.2)' : 'rgba(244,63,94,0.2)'}`,
-          fontSize: '0.8rem', fontFamily: 'var(--mono)',
+          fontSize: '0.88rem', fontFamily: 'var(--mono)',
         }}>
           <div style={{
             width: '8px', height: '8px', borderRadius: '50%',
@@ -127,7 +127,7 @@ function ConnectorTokenSection() {
             {status.connected ? 'Local Agent Connected' : 'Local Agent Disconnected'}
           </span>
           {status.last_sync && (
-            <span style={{ color: 'var(--text-2)', marginLeft: 'auto', fontSize: '0.72rem' }}>
+            <span style={{ color: 'var(--text-2)', marginLeft: 'auto', fontSize: '0.84rem' }}>
               Last sync: {new Date(status.last_sync).toLocaleString()}
             </span>
           )}
@@ -137,7 +137,7 @@ function ConnectorTokenSection() {
       {/* Sync Token */}
       <div style={{ marginBottom: '12px' }}>
         <label style={{
-          display: 'block', fontSize: '11px', fontFamily: 'var(--mono)',
+          display: 'block', fontSize: '12px', fontFamily: 'var(--mono)',
           letterSpacing: '0.06em', textTransform: 'uppercase',
           color: 'var(--text-2)', marginBottom: '8px', fontWeight: 600,
         }}>Sync Token</label>
@@ -145,17 +145,17 @@ function ConnectorTokenSection() {
           <code style={{
             flex: 1, padding: '8px 12px', borderRadius: '6px',
             background: 'var(--bg-0)', border: '1px solid var(--border)',
-            color: 'var(--text-0)', fontSize: '0.82rem', fontFamily: 'var(--mono)',
+            color: 'var(--text-0)', fontSize: '0.88rem', fontFamily: 'var(--mono)',
             overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
           }}>
             {showToken ? (token || '—') : masked}
           </code>
           <button className="btn btn-secondary" onClick={() => setShowToken(!showToken)} title={showToken ? 'Hide' : 'Show'}
-            style={{ padding: '6px 10px', fontSize: '0.75rem' }}>
+            style={{ padding: '6px 10px', fontSize: '0.84rem' }}>
             {showToken ? '🙈' : '👁️'}
           </button>
           <button className="btn btn-secondary" onClick={handleCopy} disabled={!token}
-            style={{ padding: '6px 10px', fontSize: '0.75rem' }}>
+            style={{ padding: '6px 10px', fontSize: '0.84rem' }}>
             {copied ? '✓' : '📋'}
           </button>
         </div>
@@ -163,14 +163,14 @@ function ConnectorTokenSection() {
 
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
         <button className="btn btn-primary" onClick={handleRegenerate} disabled={regenerating}
-          style={{ fontSize: '0.78rem' }}>
+          style={{ fontSize: '0.86rem' }}>
           {regenerating ? 'Generating…' : hasToken ? '🔄 Regenerate Token' : '🔑 Generate Token'}
         </button>
         <button 
           onClick={handleDownload} 
           disabled={downloading}
           className="btn btn-secondary"
-          style={{ fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+          style={{ fontSize: '0.86rem', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
         >
           <span>📥</span> {downloading ? 'Downloading...' : 'Download Connector (.zip)'}
         </button>
@@ -178,12 +178,12 @@ function ConnectorTokenSection() {
           onClick={handleSyncToConnector} 
           disabled={syncingConnector || !token}
           className="btn btn-secondary"
-          style={{ fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+          style={{ fontSize: '0.86rem', display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
           title="Push this token directly to the connector running on this PC (port 18500)"
         >
           <span>⚡</span> {syncConnectorMsg || 'Sync with Local Connector'}
         </button>
-        <span style={{ color: 'var(--text-2)', fontSize: '0.72rem', fontFamily: 'var(--mono)', width: '100%', marginTop: '4px' }}>
+        <span style={{ color: 'var(--text-2)', fontSize: '0.84rem', fontFamily: 'var(--mono)', width: '100%', marginTop: '4px' }}>
           {hasToken ? 'Regenerating will invalidate the old token.' : 'Generate a token to connect your local MT5 agent.'}
         </span>
       </div>
@@ -280,7 +280,7 @@ function AiConfigSection() {
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{
             display: 'inline-flex', alignItems: 'center', gap: '6px',
-            fontSize: '0.72rem', fontFamily: 'var(--mono)',
+            fontSize: '0.82rem', fontFamily: 'var(--mono)',
             padding: '4px 10px', borderRadius: '100px',
             background: isAnalyzerActive ? 'rgba(1,255,166,0.1)' : 'rgba(244,63,94,0.1)',
             border: `1px solid ${isAnalyzerActive ? 'rgba(1,255,166,0.3)' : 'rgba(244,63,94,0.3)'}`,
@@ -292,7 +292,7 @@ function AiConfigSection() {
 
           <span style={{
             display: 'inline-flex', alignItems: 'center', gap: '6px',
-            fontSize: '0.72rem', fontFamily: 'var(--mono)',
+            fontSize: '0.82rem', fontFamily: 'var(--mono)',
             padding: '4px 10px', borderRadius: '100px',
             background: isVisionActive ? 'rgba(1,255,166,0.1)' : 'rgba(244,63,94,0.1)',
             border: `1px solid ${isVisionActive ? 'rgba(1,255,166,0.3)' : 'rgba(244,63,94,0.3)'}`,
@@ -304,7 +304,7 @@ function AiConfigSection() {
         </div>
       </div>
 
-      <p style={{ fontSize: '0.82rem', color: 'var(--text-2)', lineHeight: 1.6, margin: '8px 0 18px 0' }}>
+      <p style={{ fontSize: '0.9rem', color: 'var(--text-2)', lineHeight: 1.6, margin: '8px 0 18px 0' }}>
         Configure your AI engine provider and vision models for psychological coaching and automated chart analysis.
       </p>
 
@@ -336,7 +336,7 @@ function AiConfigSection() {
               value={agentUrl}
               onChange={e => setAgentUrl(e.target.value)}
               placeholder="https://co.agentrouter.org/v1"
-              style={{ width: '100%', fontFamily: 'var(--mono)', fontSize: '0.82rem' }}
+              style={{ width: '100%', fontFamily: 'var(--mono)', fontSize: '0.9rem' }}
             />
           </div>
         </div>
@@ -347,13 +347,13 @@ function AiConfigSection() {
             <label className="form-label" style={{ margin: 0 }}>
               {provider === 'openrouter' ? 'OpenRouter API Key' : 'AgentRouter API Key'}
               {config?.agentrouter?.configured && (
-                <span style={{ color: 'var(--green)', marginLeft: '8px', fontSize: '0.75rem', fontWeight: 600 }}>
+                <span style={{ color: 'var(--green)', marginLeft: '8px', fontSize: '0.84rem', fontWeight: 600 }}>
                   ✓ Key Configured ({config.agentrouter.masked_key})
                 </span>
               )}
             </label>
             {config?.agentrouter?.configured && (
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-3)', fontFamily: 'var(--mono)' }}>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-2)', fontFamily: 'var(--mono)' }}>
                 Leave empty to keep existing key
               </span>
             )}
@@ -366,13 +366,13 @@ function AiConfigSection() {
               value={provider === 'openrouter' ? openrouterKey : agentKey}
               onChange={e => provider === 'openrouter' ? setOpenrouterKey(e.target.value) : setAgentKey(e.target.value)}
               placeholder={config?.agentrouter?.configured ? '••••••••••••••••••••••••••••••••' : 'Enter your API key here (sk-...)'}
-              style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: '0.85rem' }}
+              style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: '0.9rem' }}
             />
             <button
               type="button"
               className="btn btn-secondary"
               onClick={() => setShowKey(!showKey)}
-              style={{ padding: '8px 12px', fontSize: '0.8rem' }}
+              style={{ padding: '8px 12px', fontSize: '0.86rem' }}
             >
               {showKey ? 'Hide' : 'Show'}
             </button>
@@ -677,15 +677,8 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
       {/* ── Page Header ── */}
-      <div className="page-header" style={{ marginBottom: '20px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
-          <div>
-            <h2 style={{ margin: '0 0 6px 0', fontSize: '1.6rem', fontWeight: 800, letterSpacing: '-0.02em' }}>Platform Settings</h2>
-            <p style={{ margin: 0, color: 'var(--text-2)', fontSize: '0.85rem' }}>
-              Configure your prop-firm risk guardrails, AI coaching engines, MT5 local sync, and workspace theme.
-            </p>
-          </div>
-        </div>
+      <div className="page-header">
+        <h2>Platform Settings</h2>
       </div>
 
       {/* ── Enterprise Tabbed Navigation ── */}
@@ -762,7 +755,7 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
             {/* Trade Limits */}
             <div className="card">
               <div className="settings-section-title">Trade Execution Sizing</div>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-2)', margin: '0 0 14px 0', lineHeight: 1.5 }}>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', margin: '0 0 14px 0', lineHeight: 1.55 }}>
                 Maximum lot size allowed per order. Any order placed above this size will trigger an instant rule violation.
               </p>
               <div className="form-group" style={{ margin: 0 }}>
@@ -775,7 +768,7 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
             {/* Risk Limits */}
             <div className="card">
               <div className="settings-section-title">Risk & Drawdown Guardrails</div>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-2)', margin: '0 0 14px 0', lineHeight: 1.5 }}>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', margin: '0 0 14px 0', lineHeight: 1.55 }}>
                 Daily and session drawdown caps. MT5 force-close activates the moment these limits are touched.
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -797,11 +790,11 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
               <div className="settings-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <span>Algorithmic Trading Sessions</span>
-                  <p style={{ fontSize: '0.78rem', color: 'var(--text-2)', margin: '4px 0 0 0', fontWeight: 400 }}>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', margin: '4px 0 0 0', fontWeight: 400 }}>
                     Define session trading windows and enforce strict trade counts per market phase.
                   </p>
                 </div>
-                <button className="btn btn-secondary" onClick={handleAddSession} style={{ padding: '6px 12px', fontSize: '0.78rem' }}>+ Add Session</button>
+                <button className="btn btn-secondary" onClick={handleAddSession} style={{ padding: '7px 14px', fontSize: '0.86rem' }}>+ Add Session</button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px', marginTop: '16px' }}>
                 {Object.entries(settings.sessions || {}).map(([name, session]) => (
@@ -813,24 +806,24 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
                         defaultValue={name} 
                         onBlur={(e) => handleRenameSession(name, e.target.value.trim().toLowerCase().replace(/\s+/g, '_'))}
                         placeholder="session name"
-                        style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-0)', background: 'transparent', border: '1px dashed rgba(255,255,255,0.15)', padding: '2px 6px', borderRadius: '4px', width: '130px', outline: 'none' }} 
+                        style={{ fontWeight: 600, fontSize: '0.96rem', color: 'var(--text-0)', background: 'transparent', border: '1px dashed rgba(255,255,255,0.18)', padding: '3px 7px', borderRadius: '4px', width: '136px', outline: 'none' }} 
                       />
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <label className="toggle-switch">
                           <input type="checkbox" checked={session.enabled} onChange={e => handleSessionChange(name, 'enabled', e.target.checked)} />
                           <span className="toggle-slider" />
                         </label>
-                        <button className="btn-secondary" onClick={() => handleDeleteSession(name)} style={{ padding: '2px 8px', fontSize: '0.75rem', background: 'rgba(244, 63, 94, 0.1)', color: '#F43F5E', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Remove</button>
+                        <button className="btn-secondary" onClick={() => handleDeleteSession(name)} style={{ padding: '4px 10px', fontSize: '0.82rem', background: 'rgba(244, 63, 94, 0.1)', color: '#F43F5E', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Remove</button>
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '10px' }}>
                       <input type="time" className="form-input" style={{ flex: 1 }} value={session.start} onChange={e => handleSessionChange(name, 'start', e.target.value)} />
-                      <span style={{ color: 'var(--text-3)', fontSize: '0.8rem' }}>→</span>
+                      <span style={{ color: 'var(--text-2)', fontSize: '0.9rem' }}>→</span>
                       <input type="time" className="form-input" style={{ flex: 1 }} value={session.end} onChange={e => handleSessionChange(name, 'end', e.target.value)} />
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <label className="form-label" style={{ margin: 0, fontSize: '0.8rem' }}>Allowed Trades:</label>
-                      <input type="number" min="0" step="1" className="form-input" style={{ width: '64px', padding: '4px 8px', textAlign: 'center' }} value={session.max_trades ?? 1} onChange={e => handleSessionChange(name, 'max_trades', parseInt(e.target.value) || 0)} />
+                      <label className="form-label" style={{ margin: 0, fontSize: '0.86rem' }}>Allowed Trades:</label>
+                      <input type="number" min="0" step="1" className="form-input" style={{ width: '68px', padding: '5px 8px', textAlign: 'center' }} value={session.max_trades ?? 1} onChange={e => handleSessionChange(name, 'max_trades', parseInt(e.target.value) || 0)} />
                     </div>
                   </div>
                 ))}
@@ -842,20 +835,20 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
               <div className="settings-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <span>Performance Incentive Rules (Bonus Trades)</span>
-                  <p style={{ fontSize: '0.78rem', color: 'var(--text-2)', margin: '4px 0 0 0', fontWeight: 400 }}>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-2)', margin: '4px 0 0 0', fontWeight: 400 }}>
                     Earn additional trades in later sessions when demonstrating disciplined, profitable execution.
                   </p>
                 </div>
-                <button className="btn btn-secondary" onClick={handleAddBonusRule} style={{ padding: '6px 12px', fontSize: '0.78rem' }}>+ Add Bonus Rule</button>
+                <button className="btn btn-secondary" onClick={handleAddBonusRule} style={{ padding: '7px 14px', fontSize: '0.86rem' }}>+ Add Bonus Rule</button>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px' }}>
                 {(settings.bonus_rules || []).length === 0 ? (
-                  <p style={{ color: 'var(--text-3)', fontSize: '0.82rem', margin: 0, fontStyle: 'italic', padding: '12px 0' }}>No floating trade rules configured. Click "+ Add Bonus Rule" to create one.</p>
+                  <p style={{ color: 'var(--text-2)', fontSize: '0.88rem', margin: 0, fontStyle: 'italic', padding: '12px 0' }}>No floating trade rules configured. Click "+ Add Bonus Rule" to create one.</p>
                 ) : (settings.bonus_rules || []).map((rule, idx) => (
                   <div key={rule.id} className="session-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '14px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--accent)' }}>✦ Bonus Rule #{idx + 1}</span>
-                      <button className="btn-secondary" onClick={() => handleDeleteBonusRule(rule.id)} style={{ padding: '2px 8px', fontSize: '0.75rem', background: 'rgba(244, 63, 94, 0.1)', color: '#F43F5E', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Remove</button>
+                      <span style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--accent)' }}>✦ Bonus Rule #{idx + 1}</span>
+                      <button className="btn-secondary" onClick={() => handleDeleteBonusRule(rule.id)} style={{ padding: '4px 10px', fontSize: '0.82rem', background: 'rgba(244, 63, 94, 0.1)', color: '#F43F5E', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Remove</button>
                     </div>
                     
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.82rem', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', padding: '10px 14px', borderRadius: '6px' }}>
@@ -903,7 +896,7 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 <input type="time" className="form-input" value={settings.allowed_trading_window?.start || '08:00'}
                   onChange={e => setSettings(prev => ({ ...prev, allowed_trading_window: { ...prev.allowed_trading_window, start: e.target.value } }))} />
-                <span style={{ color: 'var(--text-3)', fontSize: '0.8rem' }}>→</span>
+                <span style={{ color: 'var(--text-2)', fontSize: '0.9rem' }}>→</span>
                 <input type="time" className="form-input" value={settings.allowed_trading_window?.end || '23:30'}
                   onChange={e => setSettings(prev => ({ ...prev, allowed_trading_window: { ...prev.allowed_trading_window, end: e.target.value } }))} />
               </div>
@@ -983,7 +976,7 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
             </svg>
             Design Theme & Visual Environment
           </div>
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-2)', lineHeight: 1.6, margin: '6px 0 20px 0' }}>
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-2)', lineHeight: 1.6, margin: '6px 0 20px 0' }}>
             Choose an aesthetic curated for high-contrast institutional trading setups, or customize your own palette.
           </p>
 
@@ -991,7 +984,7 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
           <div style={{ marginBottom: '28px' }}>
             <label style={{
               display: 'block',
-              fontSize: '11px',
+              fontSize: '12px',
               fontFamily: 'var(--mono)',
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
@@ -1117,7 +1110,7 @@ export function SettingsPage({ theme, onToggleTheme, currentUser, onLogout, onUs
                 style={{ width: '100%', cursor: 'pointer' }}
                 id="contrast-slider"
               />
-              <p style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text-3)' }}>
+              <p style={{ marginTop: '6px', fontSize: '12.5px', color: 'var(--text-2)' }}>
                 Fine-tunes typography contrast and background depth for monitor calibration.
               </p>
             </div>

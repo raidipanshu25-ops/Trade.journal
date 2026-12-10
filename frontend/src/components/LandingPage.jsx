@@ -159,6 +159,9 @@ export function LandingPage({ onGetStarted }) {
   const [quotesPaused, setQuotesPaused] = useState(false);
   const [marqueePaused, setMarqueePaused] = useState(false);
   const [activeCardIdx, setActiveCardIdx] = useState(1);
+  const [heroSlide, setHeroSlide] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [heroSysIdx, setHeroSysIdx] = useState(1);
   const [revealedWords, setRevealedWords] = useState(0);
   const [cursorLabel, setCursorLabel] = useState('');
   const [cursorBig, setCursorBig] = useState(false);
@@ -166,6 +169,10 @@ export function LandingPage({ onGetStarted }) {
   const rootRef = useRef(null);
   const dotsCanvasRef = useRef(null);
   const heroRef = useRef(null);
+  const heroBar0Ref = useRef(null);
+  const heroBar1Ref = useRef(null);
+  const heroElapsedRef = useRef(0);
+  const heroSysRailRef = useRef(null);
   const statementRef = useRef(null);
   const workSectionRef = useRef(null);
   const workPinRef = useRef(null);
@@ -542,6 +549,98 @@ export function LandingPage({ onGetStarted }) {
     window.scrollTo({ top, behavior: 'smooth' });
   }, [activeCardIdx]);
 
+  // ── 7. Hero Showcase 5-Second Auto-Slider & Progress Slidebar ──────
+  useEffect(() => {
+    const f0 = heroBar0Ref.current;
+    const f1 = heroBar1Ref.current;
+    if (f0) f0.style.transform = 'scaleX(0)';
+    if (f1) f1.style.transform = 'scaleX(0)';
+    if (!loaderDone) return;
+
+    const activeBar = heroSlide === 0 ? f0 : f1;
+    if (activeBar) {
+      activeBar.style.transform = `scaleX(${Math.min(1, heroElapsedRef.current / 5000)})`;
+    }
+    if (heroPaused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let raf = 0;
+    let last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(100, Math.max(0, now - last));
+      last = now;
+      heroElapsedRef.current += dt;
+      const pct = Math.min(1, heroElapsedRef.current / 5000);
+      if (activeBar) activeBar.style.transform = `scaleX(${pct})`;
+      if (heroElapsedRef.current >= 5000) {
+        heroElapsedRef.current = 0;
+        setHeroSlide((s) => (s === 0 ? 1 : 0));
+        return;
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [loaderDone, heroPaused, heroSlide]);
+
+  const goToHeroSlide = useCallback((idx) => {
+    const target = ((idx % 2) + 2) % 2;
+    heroElapsedRef.current = 0;
+    if (heroBar0Ref.current) heroBar0Ref.current.style.transform = 'scaleX(0)';
+    if (heroBar1Ref.current) heroBar1Ref.current.style.transform = 'scaleX(0)';
+    setHeroSlide(target);
+  }, []);
+
+  const getHeroSysCardStep = (rail) => {
+    const firstCard = rail.firstElementChild;
+    return (firstCard ? firstCard.offsetWidth : 340) + 20;
+  };
+
+  const stepHeroSystemCard = useCallback((dir) => {
+    const rail = heroSysRailRef.current;
+    if (!rail) return;
+    const step = getHeroSysCardStep(rail);
+    const nextIdx = Math.min(SYSTEMS.length, Math.max(1, heroSysIdx + dir));
+    setHeroSysIdx(nextIdx);
+    rail.scrollTo({ left: (nextIdx - 1) * step, behavior: 'smooth' });
+  }, [heroSysIdx]);
+
+  const handleHeroSysScroll = useCallback(() => {
+    const rail = heroSysRailRef.current;
+    if (!rail) return;
+    const step = getHeroSysCardStep(rail);
+    const idx = Math.min(SYSTEMS.length, Math.max(1, Math.round(rail.scrollLeft / step) + 1));
+    setHeroSysIdx(idx);
+  }, []);
+
+  /** Render one system feature card cleanly across both the hero slide and lower systems showcase. */
+  const renderSystemCard = (sys, extraClass = '', tabIndex = undefined) => (
+    <button
+      key={sys.num}
+      type="button"
+      className={extraClass ? `lp-card ${extraClass}` : 'lp-card'}
+      onClick={onGetStarted}
+      data-cur="OPEN"
+      tabIndex={tabIndex}
+    >
+      <div className="top">
+        <span>{sys.role}</span>
+        <span>{sys.num} / {String(SYSTEMS.length).padStart(2, '0')}</span>
+      </div>
+      <span className="idx">{sys.num}</span>
+      <div>
+        <h3>{sys.name}</h3>
+        <p className="ttl">{sys.title}</p>
+        <p className="ds">{sys.desc}</p>
+        <div className="rs">
+          {sys.tags.map((tag) => (
+            <span key={tag}>{tag}</span>
+          ))}
+        </div>
+      </div>
+    </button>
+  );
+
   return (
     <div ref={rootRef} className="lp-root" id="lp-top">
       <style>{`
@@ -549,8 +648,8 @@ export function LandingPage({ onGetStarted }) {
           --lp-bg: #09090A;
           --lp-panel: #141416;
           --lp-bone: #ECEAE4;
-          --lp-smoke: #8B8B90;
-          --lp-dim: #3A3A3F;
+          --lp-smoke: #BAB8B1;
+          --lp-dim: #46464D;
           --lp-acid: #D4FF3F;
           --lp-d: "Big Shoulders Display", Impact, "Arial Black", sans-serif;
           --lp-b: "Familjen Grotesk", "Inter", system-ui, sans-serif;
@@ -561,8 +660,8 @@ export function LandingPage({ onGetStarted }) {
           background: var(--lp-bg);
           color: var(--lp-bone);
           font-family: var(--lp-b);
-          font-size: 17px;
-          line-height: 1.5;
+          font-size: clamp(17.5px, 1.18vw, 19.5px);
+          line-height: 1.55;
           min-height: 100vh;
           overflow-x: clip;
           position: relative;
@@ -590,13 +689,13 @@ export function LandingPage({ onGetStarted }) {
           display: flex;
           align-items: center;
           gap: 12px;
-          font-size: 15px;
-          color: var(--lp-smoke);
-          font-weight: 400;
+          font-size: clamp(16px, 1.25vw, 19px);
+          color: #D6D4CE;
+          font-weight: 500;
         }
         .lp-kick i {
-          width: 8px;
-          height: 8px;
+          width: 9px;
+          height: 9px;
           background: var(--lp-acid);
           display: inline-block;
           flex-shrink: 0;
@@ -604,7 +703,7 @@ export function LandingPage({ onGetStarted }) {
         .lp-kick b {
           font-family: var(--lp-d);
           font-weight: 800;
-          font-size: 22px;
+          font-size: 26px;
           color: var(--lp-bone);
           letter-spacing: 0.02em;
         }
@@ -663,8 +762,8 @@ export function LandingPage({ onGetStarted }) {
           cursor: pointer;
           font-family: var(--lp-d);
           font-weight: 800;
-          font-size: 24px;
-          line-height: 34px;
+          font-size: clamp(25px, 1.9vw, 28px);
+          line-height: 36px;
           text-transform: uppercase;
           letter-spacing: 0.03em;
           padding: 0;
@@ -672,9 +771,11 @@ export function LandingPage({ onGetStarted }) {
         .lp-nav ul {
           display: flex;
           align-items: center;
-          gap: 32px;
+          gap: clamp(22px, 2.4vw, 36px);
           list-style: none;
-          font-size: 15px;
+          font-size: clamp(16px, 1.32vw, 18.5px);
+          font-weight: 500;
+          letter-spacing: 0.015em;
           margin: 0;
           padding: 0;
         }
@@ -688,7 +789,7 @@ export function LandingPage({ onGetStarted }) {
           display: inline-block;
           overflow: hidden;
           padding: 0;
-          line-height: 1.25;
+          line-height: 1.3;
         }
         .lp-nav-btn span {
           display: block;
@@ -711,10 +812,11 @@ export function LandingPage({ onGetStarted }) {
           color: #09090A;
           border: none;
           border-radius: 999px;
-          padding: 7px 16px;
+          padding: 9px 22px;
           font-family: var(--lp-b);
-          font-size: 14px;
-          font-weight: 600;
+          font-size: clamp(15px, 1.18vw, 17px);
+          font-weight: 700;
+          letter-spacing: 0.01em;
           cursor: pointer;
           transition: transform 0.3s var(--lp-ease), background 0.3s;
         }
@@ -773,7 +875,7 @@ export function LandingPage({ onGetStarted }) {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          font-size: 14px;
+          font-size: 16px;
           color: var(--lp-smoke);
           padding-bottom: 16px;
         }
@@ -809,7 +911,7 @@ export function LandingPage({ onGetStarted }) {
           cursor: pointer;
         }
         .lp-mn-n {
-          font-size: 13px;
+          font-size: 15px;
           color: var(--lp-acid);
           font-variant-numeric: tabular-nums;
           align-self: start;
@@ -857,6 +959,20 @@ export function LandingPage({ onGetStarted }) {
           min-height: 620px;
           overflow: clip;
         }
+        .lp-hero-slider-track {
+          display: flex;
+          width: 200%;
+          height: 100%;
+          transition: transform 0.85s var(--lp-ease);
+          will-change: transform;
+        }
+        .lp-hero-slide {
+          flex: 0 0 50%;
+          width: 50%;
+          height: 100%;
+          position: relative;
+          overflow: hidden;
+        }
         .lp-hero-bg-art {
           position: absolute;
           right: -6vw;
@@ -881,7 +997,7 @@ export function LandingPage({ onGetStarted }) {
           position: absolute;
           left: var(--lp-pad);
           right: var(--lp-pad);
-          bottom: clamp(24px, 4vw, 48px);
+          bottom: clamp(74px, 8.8vh, 100px);
           z-index: 2;
           display: grid;
           grid-template-columns: 1.25fr 1fr 1fr auto;
@@ -902,8 +1018,11 @@ export function LandingPage({ onGetStarted }) {
           color: var(--lp-acid);
         }
         .lp-hero-meta p {
-          color: var(--lp-smoke);
-          max-width: 30ch;
+          color: rgba(236, 234, 228, 0.9);
+          font-size: clamp(17px, 1.38vw, 20.5px);
+          line-height: 1.5;
+          letter-spacing: 0.005em;
+          max-width: 34ch;
           margin: 0;
         }
         .lp-hero-actions {
@@ -915,10 +1034,10 @@ export function LandingPage({ onGetStarted }) {
           background: var(--lp-acid);
           color: var(--lp-bg);
           border: none;
-          padding: 11px 22px;
+          padding: 13px 26px;
           border-radius: 999px;
           font-family: var(--lp-b);
-          font-size: 14px;
+          font-size: 16px;
           font-weight: 700;
           cursor: pointer;
           transition: transform 0.35s var(--lp-ease), box-shadow 0.35s;
@@ -932,8 +1051,9 @@ export function LandingPage({ onGetStarted }) {
           display: flex;
           align-items: center;
           gap: 10px;
-          color: var(--lp-smoke);
-          font-size: 14px;
+          color: #D4D2CC;
+          font-size: 16px;
+          font-weight: 500;
         }
         .lp-scroll i {
           width: 1px;
@@ -957,6 +1077,168 @@ export function LandingPage({ onGetStarted }) {
           to { top: 100%; }
         }
 
+        /* ── Hero Slide 02: Systems That Protect Edge ── */
+        .lp-hs {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          padding-top: clamp(76px, 9.5vh, 102px);
+          padding-bottom: clamp(68px, 8.5vh, 92px);
+        }
+        .lp-hs-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-end;
+          gap: 24px;
+          margin-bottom: clamp(18px, 2.6vh, 30px);
+        }
+        .lp-hs-head h2 {
+          font-size: clamp(44px, 5.4vw, 88px);
+          margin: 0;
+        }
+        .lp-hs-rail {
+          display: flex;
+          gap: 20px;
+          padding: 0 var(--lp-pad);
+          overflow-x: auto;
+          scroll-snap-type: x proximity;
+          scrollbar-width: none;
+          -ms-overflow-style: none;
+        }
+        .lp-hs-rail::-webkit-scrollbar {
+          display: none;
+        }
+        .lp-hs-card {
+          flex: 0 0 clamp(295px, 26vw, 410px);
+          height: clamp(315px, 47svh, 445px);
+          padding: clamp(20px, 2vw, 26px);
+          scroll-snap-align: start;
+        }
+        .lp-hs-card .top {
+          font-size: 16.5px;
+        }
+        .lp-hs-card .idx {
+          font-size: clamp(68px, 7.2vw, 120px);
+        }
+        .lp-hs-card h3 {
+          font-size: clamp(32px, 3vw, 48px);
+          margin: 0 0 8px 0;
+        }
+        .lp-hs-card .ttl {
+          font-size: 19px;
+          line-height: 1.3;
+          margin: 0 0 8px 0;
+        }
+        .lp-hs-card .ds {
+          font-size: 16.5px;
+          line-height: 1.5;
+        }
+        .lp-hs-card:hover .ds {
+          max-height: 120px;
+        }
+
+        /* ── Persistent 5s Progress Slidebar ── */
+        .lp-hero-slidebar {
+          position: absolute;
+          left: var(--lp-pad);
+          right: var(--lp-pad);
+          bottom: clamp(14px, 2vh, 22px);
+          z-index: 6;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
+          padding-top: 10px;
+          border-top: 1px solid rgba(255, 255, 255, 0.09);
+          background: linear-gradient(180deg, rgba(9, 9, 10, 0) 0%, rgba(9, 9, 10, 0.78) 100%);
+        }
+        .lp-hsb-tabs {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px;
+          flex: 1;
+          max-width: 520px;
+        }
+        .lp-hsb-tab {
+          background: none;
+          border: none;
+          padding: 0;
+          color: var(--lp-smoke);
+          cursor: pointer;
+          text-align: left;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          font-family: var(--lp-b);
+          transition: color 0.25s;
+        }
+        .lp-hsb-tab:hover,
+        .lp-hsb-tab.active {
+          color: var(--lp-bone);
+        }
+        .lp-hsb-meta {
+          display: flex;
+          align-items: baseline;
+          gap: 9px;
+          font-size: 16.5px;
+          font-weight: 500;
+          letter-spacing: 0.02em;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .lp-hsb-meta b {
+          font-family: var(--lp-m);
+          font-size: 15.5px;
+          font-weight: 700;
+          color: var(--lp-smoke);
+          transition: color 0.25s;
+        }
+        .lp-hsb-tab.active .lp-hsb-meta b {
+          color: var(--lp-acid);
+        }
+        .lp-hsb-track {
+          position: relative;
+          width: 100%;
+          height: 3px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.14);
+          overflow: hidden;
+        }
+        .lp-hsb-fill {
+          position: absolute;
+          inset: 0;
+          background: var(--lp-acid);
+          transform-origin: left center;
+          transform: scaleX(0);
+          will-change: transform;
+        }
+        .lp-hsb-ctrl {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+        .lp-hsb-count {
+          font-family: var(--lp-d);
+          font-weight: 800;
+          font-size: 20px;
+          line-height: 1;
+          color: var(--lp-smoke);
+          letter-spacing: 0.04em;
+          font-variant-numeric: tabular-nums;
+          margin-right: 4px;
+        }
+        .lp-hsb-count b {
+          color: var(--lp-acid);
+          font-weight: 800;
+        }
+        .lp-hsb-btn {
+          width: 38px;
+          height: 38px;
+          font-size: 16.5px;
+        }
+
         /* ── Statement & About (01) ── */
         .lp-about {
           padding-top: clamp(110px, 13vw, 200px);
@@ -966,14 +1248,14 @@ export function LandingPage({ onGetStarted }) {
           margin-bottom: 36px;
         }
         .lp-say {
-          font-size: clamp(30px, 3.9vw, 58px);
+          font-size: clamp(32px, 4vw, 60px);
           line-height: 1.1;
           letter-spacing: -0.02em;
-          max-width: 860px;
+          max-width: 920px;
           font-weight: 400;
         }
         .lp-say .w {
-          color: #54545a;
+          color: #6E6E76;
           transition: color 0.25s ease;
         }
         .lp-say .w.on {
@@ -986,29 +1268,30 @@ export function LandingPage({ onGetStarted }) {
         .lp-phases {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 20px;
+          gap: 24px;
           margin-top: clamp(56px, 7vw, 110px);
           padding-top: 36px;
-          border-top: 1px solid #1f1f24;
+          border-top: 1px solid #26262C;
         }
         .lp-ph-n {
           font-family: var(--lp-d);
           font-weight: 800;
           text-transform: uppercase;
-          font-size: clamp(32px, 3vw, 48px);
+          font-size: clamp(34px, 3.2vw, 50px);
           line-height: 0.9;
           margin: 0 0 14px 0;
           color: var(--lp-bone);
         }
         .lp-ph-p {
-          color: var(--lp-smoke);
-          font-size: 15px;
+          color: #D4D2CC;
+          font-size: clamp(16.5px, 1.2vw, 19px);
           line-height: 1.55;
           margin: 0 0 18px 0;
         }
         .lp-ph-sk {
           font-family: var(--lp-m);
-          font-size: 12px;
+          font-size: 14.5px;
+          font-weight: 600;
           color: var(--lp-acid);
           letter-spacing: 0.04em;
           text-transform: uppercase;
@@ -1039,9 +1322,10 @@ export function LandingPage({ onGetStarted }) {
         .lp-stat .l {
           display: block;
           margin-top: 16px;
-          color: var(--lp-smoke);
-          font-size: 15px;
-          max-width: 18ch;
+          color: #D4D2CC;
+          font-size: clamp(16px, 1.18vw, 18.5px);
+          line-height: 1.4;
+          max-width: 24ch;
         }
 
         /* ── Horizontal Pinned Work Track (02) ── */
@@ -1091,8 +1375,8 @@ export function LandingPage({ onGetStarted }) {
           gap: 8px;
         }
         .lp-arrow-btn {
-          width: 36px;
-          height: 36px;
+          width: 40px;
+          height: 40px;
           border-radius: 50%;
           border: 1px solid var(--lp-dim);
           background: transparent;
@@ -1100,7 +1384,7 @@ export function LandingPage({ onGetStarted }) {
           cursor: pointer;
           display: grid;
           place-items: center;
-          font-size: 15px;
+          font-size: 17px;
           transition: border-color 0.25s, color 0.25s, background 0.25s;
         }
         .lp-arrow-btn:hover {
@@ -1149,8 +1433,8 @@ export function LandingPage({ onGetStarted }) {
           display: flex;
           justify-content: space-between;
           align-items: flex-start;
-          color: var(--lp-smoke);
-          font-size: 14px;
+          color: #D0CEC7;
+          font-size: 16px;
           transition: color 0.5s;
         }
         .lp-card .idx {
@@ -1171,14 +1455,15 @@ export function LandingPage({ onGetStarted }) {
           margin: 0 0 12px 0;
         }
         .lp-card .ttl {
-          font-size: 19px;
-          line-height: 1.25;
+          font-size: clamp(19px, 1.38vw, 22px);
+          font-weight: 500;
+          line-height: 1.28;
           margin: 0 0 14px 0;
         }
         .lp-card .ds {
-          font-size: 15px;
-          color: var(--lp-smoke);
-          line-height: 1.5;
+          font-size: 16.5px;
+          color: #D4D2CC;
+          line-height: 1.52;
           max-height: 0;
           opacity: 0;
           overflow: hidden;
@@ -1192,10 +1477,11 @@ export function LandingPage({ onGetStarted }) {
           margin-top: 14px;
         }
         .lp-card .rs span {
-          font-size: 13px;
-          padding: 6px 12px;
+          font-size: 14.5px;
+          padding: 7px 14px;
           border-radius: 999px;
-          background: #1f1f22;
+          background: #1f1f24;
+          color: #ECEAE4;
           transition: background 0.5s, color 0.5s;
         }
         @media (hover: hover) {
@@ -1245,12 +1531,12 @@ export function LandingPage({ onGetStarted }) {
         .lp-plist button sup {
           white-space: nowrap;
           font-family: var(--lp-b);
-          font-weight: 400;
-          font-size: clamp(13px, 1.1vw, 16px);
+          font-weight: 500;
+          font-size: clamp(15.5px, 1.3vw, 20px);
           text-transform: none;
           letter-spacing: 0;
-          color: var(--lp-smoke);
-          margin-top: 0.9em;
+          color: #D0CEC7;
+          margin-top: 0.85em;
           transition: color 0.35s;
         }
         .lp-plist .sep {
@@ -1268,8 +1554,10 @@ export function LandingPage({ onGetStarted }) {
         }
         .lp-pnote {
           margin-top: 32px;
-          color: var(--lp-smoke);
-          max-width: 50ch;
+          color: #D4D2CC;
+          font-size: clamp(17px, 1.25vw, 20px);
+          line-height: 1.55;
+          max-width: 58ch;
         }
 
         /* ── Process & Manifesto (04) ── */
@@ -1309,13 +1597,15 @@ export function LandingPage({ onGetStarted }) {
           padding-top: 56px;
         }
         .lp-step p {
-          color: var(--lp-smoke);
-          font-size: 15px;
+          color: #D4D2CC;
+          font-size: clamp(16.5px, 1.2vw, 19px);
+          line-height: 1.55;
           margin: 0;
         }
         .lp-step .tag {
           margin-top: 20px;
-          font-size: 13px;
+          font-size: 16.5px;
+          font-weight: 600;
           color: var(--lp-bone);
           font-family: var(--lp-m);
         }
@@ -1340,7 +1630,9 @@ export function LandingPage({ onGetStarted }) {
         }
         .lp-manifesto p {
           grid-column: 9 / 13;
-          color: var(--lp-smoke);
+          color: #D4D2CC;
+          font-size: clamp(17px, 1.25vw, 20px);
+          line-height: 1.55;
           align-self: end;
           margin: 0;
         }
@@ -1360,27 +1652,29 @@ export function LandingPage({ onGetStarted }) {
         .lp-x .y {
           font-family: var(--lp-d);
           font-weight: 800;
-          font-size: 28px;
+          font-size: 30px;
           color: var(--lp-acid);
           text-transform: uppercase;
           line-height: 1;
         }
         .lp-x h4 {
           font-weight: 500;
-          font-size: 22px;
+          font-size: clamp(23px, 1.65vw, 27px);
           line-height: 1.2;
-          margin: 14px 0 4px;
+          margin: 14px 0 6px;
         }
         .lp-x .c {
           color: var(--lp-bone);
-          opacity: 0.7;
-          font-size: 15px;
+          opacity: 0.9;
+          font-size: 16.5px;
+          font-weight: 500;
         }
         .lp-x p {
-          color: var(--lp-smoke);
-          font-size: 15px;
+          color: #D4D2CC;
+          font-size: clamp(16.5px, 1.18vw, 18.5px);
+          line-height: 1.55;
           margin-top: 10px;
-          max-width: 34ch;
+          max-width: 38ch;
         }
 
         /* ── Quotes (06) ── */
@@ -1426,12 +1720,13 @@ export function LandingPage({ onGetStarted }) {
           margin-top: 28px;
           display: flex;
           gap: 14px;
-          color: var(--lp-smoke);
+          font-size: clamp(17px, 1.22vw, 19.5px);
+          color: #D4D2CC;
           flex-wrap: wrap;
         }
         .lp-q .who b {
           color: var(--lp-bone);
-          font-weight: 500;
+          font-weight: 600;
         }
         .lp-qnav {
           display: flex;
@@ -1457,12 +1752,12 @@ export function LandingPage({ onGetStarted }) {
           display: inline-flex;
           align-items: center;
           gap: 9px;
-          height: 34px;
-          padding: 0 14px 0 12px;
+          height: 38px;
+          padding: 0 16px 0 14px;
           border-radius: 999px;
           box-shadow: inset 0 0 0 1.5px var(--lp-dim);
-          color: var(--lp-smoke);
-          font: 500 13px/1 var(--lp-b);
+          color: #D4D2CC;
+          font: 600 15px/1 var(--lp-b);
           white-space: nowrap;
           transition: color 0.3s, box-shadow 0.3s;
           margin-left: 14px;
@@ -1550,7 +1845,9 @@ export function LandingPage({ onGetStarted }) {
         }
         .lp-crow p {
           grid-column: 1 / 6;
-          color: var(--lp-smoke);
+          color: #D4D2CC;
+          font-size: clamp(17px, 1.25vw, 20px);
+          line-height: 1.55;
           margin: 0;
         }
         .lp-mail {
@@ -1583,7 +1880,7 @@ export function LandingPage({ onGetStarted }) {
           cursor: pointer;
           grid-column: 11 / 13;
           justify-self: end;
-          width: clamp(140px, 11vw, 176px);
+          width: clamp(144px, 11.5vw, 182px);
           aspect-ratio: 1;
           border-radius: 50%;
           background: var(--lp-acid);
@@ -1592,8 +1889,8 @@ export function LandingPage({ onGetStarted }) {
           place-items: center;
           text-align: center;
           font-family: var(--lp-b);
-          font-weight: 600;
-          font-size: 16px;
+          font-weight: 700;
+          font-size: 18px;
           line-height: 1.2;
           will-change: transform;
           transition: transform 0.25s ease-out;
@@ -1602,12 +1899,12 @@ export function LandingPage({ onGetStarted }) {
           display: flex;
           gap: 28px;
           margin-top: 40px;
-          font-size: 16px;
+          font-size: 18px;
         }
         .lp-links button {
           all: unset;
           cursor: pointer;
-          color: var(--lp-smoke);
+          color: #D4D2CC;
           transition: color 0.3s;
         }
         .lp-links button:hover {
@@ -1617,8 +1914,8 @@ export function LandingPage({ onGetStarted }) {
           margin-top: clamp(72px, 9vw, 130px);
           display: flex;
           justify-content: space-between;
-          color: var(--lp-smoke);
-          font-size: 14px;
+          color: #C8C6C0;
+          font-size: 16px;
           gap: 16px;
           flex-wrap: wrap;
         }
@@ -1676,6 +1973,7 @@ export function LandingPage({ onGetStarted }) {
         @media (prefers-reduced-motion: reduce) {
           .lp-rv { opacity: 1; transform: none; transition: none; }
           .lp-track2, .lp-scroll i::after { animation: none !important; }
+          .lp-hero-slider-track { transition: none; }
         }
 
         /* ── Responsive ── */
@@ -1687,7 +1985,35 @@ export function LandingPage({ onGetStarted }) {
           .lp-hero-meta {
             grid-template-columns: 1fr;
             gap: 12px;
-            bottom: 24px;
+            bottom: 72px;
+          }
+          .lp-hs {
+            padding-top: 72px;
+            padding-bottom: 66px;
+          }
+          .lp-hs-head {
+            margin-bottom: 14px;
+          }
+          .lp-hs-head h2 {
+            font-size: clamp(38px, 11vw, 56px);
+          }
+          .lp-hs-head .lp-step-arrows {
+            display: flex;
+          }
+          .lp-card.lp-hs-card {
+            flex: 0 0 80vw;
+            height: clamp(255px, 43svh, 330px);
+            min-height: 0;
+            padding: 18px;
+          }
+          .lp-card.lp-hs-card .idx {
+            font-size: 72px;
+          }
+          .lp-card.lp-hs-card h3 {
+            font-size: 32px;
+          }
+          .lp-hsb-count {
+            display: none;
           }
           .lp-scroll { display: none; }
           .lp-phases { grid-template-columns: 1fr; gap: 28px; }
@@ -1826,74 +2152,205 @@ export function LandingPage({ onGetStarted }) {
         </div>
       )}
 
-      {/* ── Hero Section ── */}
+      {/* ── Hero Section (5s Auto-Switcher + Progress Slidebar) ── */}
       <section className="lp-hero" ref={heroRef}>
-        {/* Subtle geometric candlestick backdrop on the right */}
-        <svg className="lp-hero-bg-art" viewBox="0 0 800 900" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="lpCandles" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ECEAE4" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#ECEAE4" stopOpacity="0.03" />
-            </linearGradient>
-          </defs>
-          <g stroke="#2a2a30" strokeWidth="1">
-            {[150, 300, 450, 600, 750].map((y) => (
-              <line key={y} x1="0" y1={y} x2="800" y2={y} strokeDasharray="4 6" />
-            ))}
-          </g>
-          {[
-            { x: 120, y: 540, h: 120, wy1: 500, wy2: 690 },
-            { x: 195, y: 480, h: 110, wy1: 440, wy2: 620 },
-            { x: 270, y: 420, h: 140, wy1: 380, wy2: 590 },
-            { x: 345, y: 460, h: 90, wy1: 420, wy2: 580 },
-            { x: 420, y: 340, h: 150, wy1: 290, wy2: 520 },
-            { x: 495, y: 290, h: 130, wy1: 240, wy2: 460 },
-            { x: 570, y: 240, h: 160, wy1: 190, wy2: 430 },
-            { x: 645, y: 180, h: 140, wy1: 130, wy2: 360 },
-          ].map((c, idx) => (
-            <g key={idx}>
-              <line x1={c.x + 18} y1={c.wy1} x2={c.x + 18} y2={c.wy2} stroke="#8B8B90" strokeOpacity="0.35" strokeWidth="2" />
-              <rect
-                x={c.x}
-                y={c.y}
-                width="36"
-                height={c.h}
-                fill={idx === 7 ? '#D4FF3F' : 'url(#lpCandles)'}
-                fillOpacity={idx === 7 ? 0.35 : 1}
+        <div
+          className="lp-hero-slider-track"
+          style={{ transform: `translate3d(-${heroSlide * 50}%, 0, 0)` }}
+        >
+          {/* ── Slide 01: Trade.Journal Dot-Matrix Hero ── */}
+          <div
+            className="lp-hero-slide"
+            aria-hidden={heroSlide !== 0}
+            style={{ pointerEvents: heroSlide === 0 ? 'auto' : 'none' }}
+          >
+            {/* Subtle geometric candlestick backdrop on the right */}
+            <svg className="lp-hero-bg-art" viewBox="0 0 800 900" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="lpCandles" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ECEAE4" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#ECEAE4" stopOpacity="0.03" />
+                </linearGradient>
+              </defs>
+              <g stroke="#2a2a30" strokeWidth="1">
+                {[150, 300, 450, 600, 750].map((y) => (
+                  <line key={y} x1="0" y1={y} x2="800" y2={y} strokeDasharray="4 6" />
+                ))}
+              </g>
+              {[
+                { x: 120, y: 540, h: 120, wy1: 500, wy2: 690 },
+                { x: 195, y: 480, h: 110, wy1: 440, wy2: 620 },
+                { x: 270, y: 420, h: 140, wy1: 380, wy2: 590 },
+                { x: 345, y: 460, h: 90, wy1: 420, wy2: 580 },
+                { x: 420, y: 340, h: 150, wy1: 290, wy2: 520 },
+                { x: 495, y: 290, h: 130, wy1: 240, wy2: 460 },
+                { x: 570, y: 240, h: 160, wy1: 190, wy2: 430 },
+                { x: 645, y: 180, h: 140, wy1: 130, wy2: 360 },
+              ].map((c, idx) => (
+                <g key={idx}>
+                  <line x1={c.x + 18} y1={c.wy1} x2={c.x + 18} y2={c.wy2} stroke="#8B8B90" strokeOpacity="0.35" strokeWidth="2" />
+                  <rect
+                    x={c.x}
+                    y={c.y}
+                    width="36"
+                    height={c.h}
+                    fill={idx === 7 ? '#D4FF3F' : 'url(#lpCandles)'}
+                    fillOpacity={idx === 7 ? 0.35 : 1}
+                  />
+                </g>
+              ))}
+              <path
+                d="M 80 650 C 200 600, 310 510, 420 430 C 510 365, 590 290, 720 150"
+                stroke="#D4FF3F"
+                strokeOpacity="0.4"
+                strokeWidth="2"
               />
-            </g>
-          ))}
-          <path
-            d="M 80 650 C 200 600, 310 510, 420 430 C 510 365, 590 290, 720 150"
-            stroke="#D4FF3F"
-            strokeOpacity="0.4"
-            strokeWidth="2"
-          />
-        </svg>
+            </svg>
 
-        <canvas ref={dotsCanvasRef} className="lp-dots" aria-hidden="true" />
+            <canvas ref={dotsCanvasRef} className="lp-dots" aria-hidden="true" />
 
-        <div className="lp-hero-meta">
-          <div className="lead">
-            A journal that <em>enforces</em>
-            <br />
-            what you plan
+            <div className="lp-hero-meta">
+              <div className="lead">
+                A journal that <em>enforces</em>
+                <br />
+                what you plan
+              </div>
+              <p>Real-time MT5 sync, AI behavioral forensics, and automated rule enforcement.</p>
+              <p>Built for prop-firm discipline. Live WebSocket telemetry &amp; Chart Vision AI.</p>
+              <div className="lp-hero-actions">
+                <button
+                  type="button"
+                  className="lp-hero-launch"
+                  onClick={onGetStarted}
+                  data-cur="LAUNCH"
+                  tabIndex={heroSlide === 0 ? undefined : -1}
+                >
+                  Get Started →
+                </button>
+                <div className="lp-scroll" aria-hidden="true">
+                  <i />
+                  Scroll
+                </div>
+              </div>
+            </div>
           </div>
-          <p>Real-time MT5 sync, AI behavioral forensics, and automated rule enforcement.</p>
-          <p>Built for prop-firm discipline. Live WebSocket telemetry &amp; Chart Vision AI.</p>
-          <div className="lp-hero-actions">
+
+          {/* ── Slide 02: Systems That Protect Edge ── */}
+          <div
+            className="lp-hero-slide lp-hs"
+            aria-hidden={heroSlide !== 1}
+            style={{ pointerEvents: heroSlide === 1 ? 'auto' : 'none' }}
+          >
+            <div className="lp-hs-head lp-pad">
+              <h2 className="lp-disp">
+                Systems that
+                <br />
+                protect edge
+              </h2>
+
+              <div className="lp-work-right">
+                <div className="lp-step-arrows">
+                  <button
+                    type="button"
+                    className="lp-arrow-btn"
+                    aria-label="Previous system card"
+                    onClick={() => stepHeroSystemCard(-1)}
+                    tabIndex={heroSlide === 1 ? undefined : -1}
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    className="lp-arrow-btn"
+                    aria-label="Next system card"
+                    onClick={() => stepHeroSystemCard(1)}
+                    tabIndex={heroSlide === 1 ? undefined : -1}
+                  >
+                    →
+                  </button>
+                </div>
+                <div className="lp-work-prog">
+                  <b>{String(heroSysIdx).padStart(2, '0')}</b> / {String(SYSTEMS.length).padStart(2, '0')}
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="lp-hs-rail"
+              ref={heroSysRailRef}
+              onScroll={handleHeroSysScroll}
+            >
+              {SYSTEMS.map((sys) =>
+                renderSystemCard(sys, 'lp-hs-card', heroSlide === 1 ? undefined : -1)
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ── Persistent 5-Second Progress Slidebar & Controls ── */}
+        <div
+          className="lp-hero-slidebar"
+          role="region"
+          aria-label="Hero slidebar controls"
+        >
+          <div className="lp-hsb-tabs">
+            {[
+              { id: 0, num: '01', label: 'Trade.Journal' },
+              { id: 1, num: '02', label: 'Systems That Protect Edge' },
+            ].map((item) => {
+              const active = heroSlide === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`lp-hsb-tab ${active ? 'active' : ''}`}
+                  onClick={() => goToHeroSlide(item.id)}
+                  aria-current={active ? 'true' : undefined}
+                >
+                  <span className="lp-hsb-meta">
+                    <b>{item.num}</b>
+                    <span>{item.label}</span>
+                  </span>
+                  <span className="lp-hsb-track" aria-hidden="true">
+                    <span
+                      ref={item.id === 0 ? heroBar0Ref : heroBar1Ref}
+                      className="lp-hsb-fill"
+                    />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="lp-hsb-ctrl">
+            <span className="lp-hsb-count" aria-live="polite">
+              <b>{String(heroSlide + 1).padStart(2, '0')}</b> / 02
+            </span>
             <button
               type="button"
-              className="lp-hero-launch"
-              onClick={onGetStarted}
-              data-cur="LAUNCH"
+              className="lp-arrow-btn lp-hsb-btn"
+              aria-label={heroPaused ? 'Resume 5-second auto-slide' : 'Pause 5-second auto-slide'}
+              title={heroPaused ? 'Resume auto-slide' : 'Pause auto-slide'}
+              onClick={() => setHeroPaused((p) => !p)}
             >
-              Get Started →
+              {heroPaused ? '▶' : '❚❚'}
             </button>
-            <div className="lp-scroll" aria-hidden="true">
-              <i />
-              Scroll
-            </div>
+            <button
+              type="button"
+              className="lp-arrow-btn lp-hsb-btn"
+              aria-label="Previous hero slide"
+              onClick={() => goToHeroSlide(heroSlide - 1)}
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              className="lp-arrow-btn lp-hsb-btn"
+              aria-label="Next hero slide"
+              onClick={() => goToHeroSlide(heroSlide + 1)}
+            >
+              →
+            </button>
           </div>
         </div>
       </section>
@@ -2002,31 +2459,7 @@ export function LandingPage({ onGetStarted }) {
 
           <div className="lp-pin">
             <div className="lp-track" ref={trackRef}>
-              {SYSTEMS.map((sys) => (
-                <button
-                  key={sys.num}
-                  type="button"
-                  className="lp-card"
-                  onClick={onGetStarted}
-                  data-cur="OPEN"
-                >
-                  <div className="top">
-                    <span>{sys.role}</span>
-                    <span>{sys.num} / {String(SYSTEMS.length).padStart(2, '0')}</span>
-                  </div>
-                  <span className="idx">{sys.num}</span>
-                  <div>
-                    <h3>{sys.name}</h3>
-                    <p className="ttl">{sys.title}</p>
-                    <p className="ds">{sys.desc}</p>
-                    <div className="rs">
-                      {sys.tags.map((tag) => (
-                        <span key={tag}>{tag}</span>
-                      ))}
-                    </div>
-                  </div>
-                </button>
-              ))}
+              {SYSTEMS.map((sys) => renderSystemCard(sys))}
             </div>
           </div>
         </div>

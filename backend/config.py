@@ -26,6 +26,7 @@ DEFAULT_RULES = {
     "max_lot_size": 1.0,
     "max_daily_loss_pct": 3.0,       # % of account balance
     "max_session_loss_pct": 2.0,
+    "auto_enforce_rules": False,
     "sessions": {
         "asia":    {"start": "05:30", "end": "12:00", "enabled": True, "max_trades": 1},
         "london":  {"start": "13:00", "end": "16:30", "enabled": True, "max_trades": 1},

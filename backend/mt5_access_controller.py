@@ -202,12 +202,11 @@ class MT5AccessController:
             log = log[-20:]
         self._state["log"] = log
 
-    def _is_mt5_running(self) -> bool:
-        """Check if terminal64.exe is running. Result is cached for 10s to avoid
-        expensive OS process scans on every tick."""
+    def _is_mt5_running(self, force: bool = False) -> bool:
+        """Check if terminal64.exe is running. Result is cached for 10s unless force=True."""
         import time as _time
         now = _time.monotonic()
-        if now - self._mt5_running_cache_at < 10.0:
+        if not force and (now - self._mt5_running_cache_at < 10.0):
             return self._mt5_running_cache
 
         result = False
@@ -238,6 +237,7 @@ class MT5AccessController:
         if not self._mt5_exe_path or not Path(self._mt5_exe_path).exists():
             self._mt5_exe_path = self._auto_detect_mt5()
 
+        already_running = self._is_mt5_running(force=True)
         gui_window_found = False
         try:
             import ctypes
@@ -247,8 +247,6 @@ class MT5AccessController:
             WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
 
             def enum_callback(hwnd, lparam):
-                if not user32.IsWindowVisible(hwnd):
-                    return True
                 pid = ctypes.wintypes.DWORD()
                 user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
                 try:
@@ -258,7 +256,7 @@ class MT5AccessController:
                         title_len = user32.GetWindowTextLengthW(hwnd)
                         if title_len > 2:
                             found_hwnd[0] = hwnd
-                            return False  # found the real visible main window
+                            return False  # found the real main window
                 except Exception:
                     pass
                 return True
@@ -267,31 +265,19 @@ class MT5AccessController:
             if found_hwnd[0]:
                 SW_SHOW = 5
                 SW_RESTORE = 9
-                user32.ShowWindow(found_hwnd[0], SW_SHOW)
-                user32.ShowWindow(found_hwnd[0], SW_RESTORE)
+                if user32.IsIconic(found_hwnd[0]) or not user32.IsWindowVisible(found_hwnd[0]):
+                    user32.ShowWindow(found_hwnd[0], SW_SHOW)
+                    user32.ShowWindow(found_hwnd[0], SW_RESTORE)
                 user32.SetForegroundWindow(found_hwnd[0])
                 user32.BringWindowToTop(found_hwnd[0])
-                self._add_log("🟢 MT5 window brought to foreground")
                 gui_window_found = True
         except Exception:
             pass
 
-        # If a visible GUI window was already found and brought to foreground, we're good!
-        if gui_window_found:
+        # Never kill an already-running terminal64.exe (it may be minimized or still starting up).
+        if gui_window_found or already_running:
             self._state["mt5_is_open"] = True
             return True
-
-        # No visible GUI window found!
-        # If MT5 was started in background/headless mode, terminate the headless instance
-        # so Windows and MetaTrader allow the real desktop GUI window to open without mutex conflicts.
-        try:
-            import psutil
-            for proc in psutil.process_iter(["name", "pid"]):
-                if "terminal64" in (proc.info.get("name") or "").lower():
-                    proc.kill()
-            time.sleep(1)
-        except Exception:
-            pass
 
         if not self._mt5_exe_path or not Path(self._mt5_exe_path).exists():
             self._add_log("⚠️ Cannot open MT5 — terminal64.exe path not found")
@@ -308,7 +294,8 @@ class MT5AccessController:
                     shell=False,
                     close_fds=True,
                 )
-            self._mt5_running_cache_at = 0.0
+            self._mt5_running_cache = True
+            self._mt5_running_cache_at = time.monotonic()
             self._state["mt5_is_open"] = True
             reason = self._state.get("reason", "")
             self._add_log(f"🟢 MT5 GUI OPENED — {reason}")
@@ -347,10 +334,26 @@ class MT5AccessController:
                 pass
 
         if closed:
+            self._mt5_running_cache = False
+            self._mt5_running_cache_at = time.monotonic()
             self._state["mt5_is_open"] = False
             reason = self._state.get("reason", "")
             self._add_log(f"🔴 MT5 CLOSED — {reason}")
         return closed
+
+    def should_enforce_close(self) -> bool:
+        """Return True only when the controller actively requires MT5 to remain closed."""
+        if not self._enabled:
+            return False
+        override = self._state.get("manual_override")
+        if override == "close":
+            return True
+        if override == "open":
+            return False
+        settings = load_settings()
+        if not settings.get("auto_enforce_rules", False):
+            return False
+        return not self._state.get("mt5_is_open", True)
 
     def _count_session_entries_from_mt5(self, session_start_mins: int, session_end_mins: int) -> int:
         if not self.mt5 or not self.mt5.is_connected:
@@ -549,9 +552,9 @@ class MT5AccessController:
             self._state["log"] = [f"[{now.strftime('%H:%M:%S')}] 🌅 New trading day started"]
             self._save_state()
 
-        if self._is_mt5_running() and self.mt5:
+        if self._is_mt5_running(force=True) and self.mt5:
             if not self.mt5.is_connected:
-                self.mt5.connect()
+                self.mt5.connect(launch_if_closed=False)
 
         # _update_trade_counts_and_pnl returns the daily_stats it already fetched
         # so we can pass it into _evaluate_bonus_rules — eliminating a duplicate MT5 call.
@@ -661,16 +664,25 @@ class MT5AccessController:
                 should_open = True
                 reason = f"{reason} — Kept OPEN due to {open_count} active trade(s)"
 
+        auto_enforce = bool(settings.get("auto_enforce_rules", False))
+
         self._state["current_session"] = current_session
-        self._state["reason"] = reason
-        self._state["mt5_is_open"] = should_open
+        self._state["reason"] = reason if (should_open or auto_enforce) else f"{reason} (Monitor only — auto-close disabled)"
         self._state["last_checked"] = now.isoformat()
 
         if should_open:
-            self._open_mt5()
+            self._state["mt5_is_open"] = True
+            # Only launch MT5 if auto_enforce is active; otherwise let user/website start it
+            if auto_enforce:
+                self._open_mt5()
         else:
-            if self._is_mt5_running():
-                self._close_mt5()
+            if auto_enforce:
+                self._state["mt5_is_open"] = False
+                if self._is_mt5_running(force=True):
+                    self._close_mt5()
+            else:
+                # Auto-enforce is disabled: NEVER kill a running MT5 terminal automatically
+                self._state["mt5_is_open"] = self._is_mt5_running(force=True)
 
         self._save_state()
 
@@ -728,6 +740,8 @@ class MT5AccessController:
             "mt5_exe_found": bool(self._mt5_exe_path) or os.getenv("MT5_MODE") == "sync",
             "mt5_exe_path": self._mt5_exe_path or "",
             "controller_enabled": self._enabled,
+            "auto_enforce_rules": bool(settings.get("auto_enforce_rules", False)),
+            "enforce_close_active": self.should_enforce_close(),
             "current_time": now.strftime("%H:%M:%S IST"),
             "force_open_disabled": fo_used,
             "force_open_designated_session": fo_designated,

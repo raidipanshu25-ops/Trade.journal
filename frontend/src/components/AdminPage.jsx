@@ -85,7 +85,6 @@ export function AdminPage() {
     <div>
       <div className="page-header">
         <h2>Admin Panel</h2>
-        <p>Manage users, roles, and access control.</p>
       </div>
 
       {/* Stats */}
@@ -104,7 +103,7 @@ export function AdminPage() {
             Users
           </div>
           <button className="btn btn-primary" onClick={() => setShowCreate(true)} id="create-user-btn"
-            style={{ padding: '6px 14px', fontSize: '0.78rem' }}>
+            style={{ padding: '7px 15px', fontSize: '0.86rem' }}>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '4px' }}>
               <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
             </svg>
@@ -136,7 +135,7 @@ export function AdminPage() {
                     <td>
                       <select value={u.role} onChange={e => handleRoleChange(u.id, e.target.value)}
                         style={{ background: 'var(--bg-3)', color: 'var(--text-0)', border: '1px solid var(--border)',
-                          borderRadius: '6px', padding: '4px 8px', fontSize: '0.75rem', fontFamily: 'var(--mono)', cursor: 'pointer' }}>
+                          borderRadius: '6px', padding: '5px 10px', fontSize: '0.84rem', fontFamily: 'var(--mono)', cursor: 'pointer' }}>
                         <option value="admin">Admin</option>
                         <option value="user">User</option>
                         <option value="viewer">Viewer</option>
@@ -147,12 +146,12 @@ export function AdminPage() {
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       {u.totp_enabled ? (
-                        <span style={{ color: 'var(--green)', fontSize: '0.82rem' }}>✓</span>
+                        <span style={{ color: 'var(--green)', fontSize: '0.9rem' }}>✓</span>
                       ) : (
-                        <span style={{ color: 'var(--text-3)', fontSize: '0.82rem' }}>—</span>
+                        <span style={{ color: 'var(--text-2)', fontSize: '0.9rem' }}>—</span>
                       )}
                     </td>
-                    <td style={{ fontSize: '0.75rem', color: 'var(--text-2)' }}>
+                    <td style={{ fontSize: '0.85rem', color: 'var(--text-2)' }}>
                       {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
                     </td>
                     <td>

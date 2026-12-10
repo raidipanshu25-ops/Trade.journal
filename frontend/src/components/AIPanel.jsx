@@ -162,7 +162,7 @@ export function AIPanel({ aiAvailable }) {
             {providerLabel}
           </span>
           {!isProviderAvailable && (
-            <span style={{ fontSize: '0.7rem', color: 'var(--red)', marginLeft: 6, fontWeight: 500 }}>
+            <span style={{ fontSize: '0.82rem', color: 'var(--red)', marginLeft: 6, fontWeight: 500 }}>
               ⚠ Offline
             </span>
           )}
@@ -211,21 +211,21 @@ export function AIPanel({ aiAvailable }) {
           display: 'flex',
           gap: 16,
           alignItems: 'center',
-          fontSize: '0.72rem',
+          fontSize: '0.84rem',
           color: 'var(--text-2)',
           background: 'var(--bg-2)',
           flexWrap: 'wrap',
         }}>
           <span>
-            <span style={{ color: 'var(--text-3)' }}>Provider: </span>
+            <span style={{ color: 'var(--text-2)' }}>Provider: </span>
             <span style={{ color: isProviderAvailable ? 'var(--green)' : 'var(--red)', fontWeight: 600 }}>
               {isProviderAvailable ? providerLabel : 'None'}
             </span>
           </span>
           {modelLabel && (
             <span>
-              <span style={{ color: 'var(--text-3)' }}>Model: </span>
-              <code style={{ color: 'var(--cyan)', fontFamily: 'var(--mono)', fontSize: '0.7rem' }}>{modelLabel}</code>
+              <span style={{ color: 'var(--text-2)' }}>Model: </span>
+              <code style={{ color: 'var(--cyan)', fontFamily: 'var(--mono)', fontSize: '0.82rem' }}>{modelLabel}</code>
             </span>
           )}
           {!isProviderAvailable && (
@@ -251,15 +251,15 @@ export function AIPanel({ aiAvailable }) {
             gap: '12px',
           }}>
             <div>
-              <div style={{ color: 'var(--red-bright)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '4px' }}>
+              <div style={{ color: 'var(--red-bright)', fontSize: '0.92rem', fontWeight: 600, marginBottom: '4px' }}>
                 Analysis Failed
               </div>
-              <div style={{ color: 'var(--text-2)', fontSize: '0.78rem' }}>{error}</div>
+              <div style={{ color: 'var(--text-2)', fontSize: '0.86rem' }}>{error}</div>
             </div>
             <button
               className="btn btn-secondary"
               onClick={() => { setError(''); runAnalysis(); }}
-              style={{ flexShrink: 0, fontSize: '0.78rem', padding: '8px 16px' }}
+              style={{ flexShrink: 0, fontSize: '0.86rem', padding: '8px 16px' }}
             >
               ↻ Retry
             </button>
@@ -296,8 +296,8 @@ export function AIPanel({ aiAvailable }) {
               <div className="shimmer-line" />
             </div>
             <p style={{
-              textAlign: 'center', color: 'var(--text-3)',
-              fontSize: '0.78rem', fontFamily: 'var(--mono)',
+              textAlign: 'center', color: 'var(--text-2)',
+              fontSize: '0.88rem', fontFamily: 'var(--mono)',
               marginTop: '12px',
             }}>
               AXIOM is analyzing your trades... this may take 30-60 seconds

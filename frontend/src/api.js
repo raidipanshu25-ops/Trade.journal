@@ -247,6 +247,10 @@ export const api = {
   }),
   mt5AccessForceOpen: () => apiFetch('/mt5-access/force-open', { method: 'POST' }),
   mt5AccessReset: () => apiFetch('/mt5-access/reset', { method: 'POST' }),
+  mt5AccessToggle: (enabled) => apiFetch('/mt5-access/toggle', {
+    method: 'POST',
+    body: JSON.stringify({ enabled }),
+  }),
 
   // Morning Ritual
   getRitual: () => apiFetch('/ritual/today'),

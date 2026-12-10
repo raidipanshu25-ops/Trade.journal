@@ -166,24 +166,70 @@ class MT5Service:
         self._last_reconnect_attempt = 0.0
         self._backoff_delay = 5.0
         self._is_reconnecting = False
+        self.last_connect_error = ""
+
+    @staticmethod
+    def _is_terminal_running() -> bool:
+        """Check whether terminal64.exe is currently running."""
+        try:
+            import psutil
+            for proc in psutil.process_iter(["name"]):
+                if "terminal64" in (proc.info.get("name") or "").lower():
+                    return True
+            return False
+        except Exception:
+            try:
+                res = subprocess.run(
+                    ["tasklist", "/FI", "IMAGENAME eq terminal64.exe"],
+                    capture_output=True, text=True, timeout=5,
+                )
+                return "terminal64.exe" in res.stdout.lower()
+            except Exception:
+                return False
 
     # ------------------------------------------------------------------ #
     #  Connection management
     # ------------------------------------------------------------------ #
-    def connect(self) -> bool:
+    def connect(self, launch_if_closed: bool = True) -> bool:
         """Initialize the MT5 terminal connection.
 
-        Always calls mt5.shutdown() first to release any stale IPC lock
-        from a previous Python process that may have been killed uncleanly.
-        Runs mt5.initialize() in a daemon thread with a timeout to prevent blocking
-        the server startup if the terminal is unresponsive.
+        When launch_if_closed is False, attaches only if terminal64.exe is already
+        running (prevents background reconnects from popping open a closed terminal).
         """
+        self.last_connect_error = ""
+        self._last_conn_check = 0.0
+        if mt5 is None:
+            self.last_connect_error = "MetaTrader5 package is not installed on this server."
+            self._connected = False
+            self._last_conn_result = False
+            return False
+
         try:
-            # Ensure MT5 GUI terminal is opened on the user's desktop
             if not self._mt5_path:
                 self._mt5_path = auto_detect_mt5_path()
+
+            was_running = self._is_terminal_running()
+            if not was_running and not launch_if_closed:
+                self.last_connect_error = "MetaTrader 5 is not running."
+                self._connected = False
+                self._last_conn_result = False
+                return False
+
             if self._mt5_path:
                 ensure_mt5_gui_running(self._mt5_path)
+                if not was_running:
+                    # Wait briefly for a freshly launched terminal64.exe to expose its IPC server
+                    deadline = time.time() + 5.0
+                    while time.time() < deadline:
+                        if self._is_terminal_running():
+                            time.sleep(1.5)
+                            break
+                        time.sleep(0.5)
+            elif not was_running:
+                self.last_connect_error = "MetaTrader 5 terminal64.exe not found. Set MT5_PATH in backend/.env."
+                self._connected = False
+                self._last_conn_result = False
+                return False
 
             # Release any stale connection from a previous process
             try:
@@ -212,8 +258,10 @@ class MT5Service:
             init_thread.join(timeout=30.0)
 
             if init_thread.is_alive():
+                self.last_connect_error = "MT5 initialize timed out after 30s — check if MT5 terminal is showing a login or dialog prompt."
                 logger.error("MT5 init timed out after 30s — terminal may be unresponsive")
                 self._connected = False
+                self._last_conn_result = False
                 return False
 
             if error_holder[0] is not None:
@@ -223,21 +271,27 @@ class MT5Service:
 
             if not result:
                 err = mt5.last_error()
+                self.last_connect_error = f"MT5 initialize failed: {err}"
                 logger.error(f"MT5 init failed: {err}")
                 self._connected = False
+                self._last_conn_result = False
                 return False
             self._connected = True
+            self._last_conn_result = True
+            self._last_conn_check = time.time()
             self._reconnect_attempts = 0
             self._backoff_delay = 5.0
             logger.info("MT5 connected successfully")
             return True
         except Exception as e:
+            self.last_connect_error = str(e)
             logger.error(f"MT5 connection error: {e}")
             self._connected = False
+            self._last_conn_result = False
             return False
 
-    def auto_reconnect(self) -> bool:
-        """Attempt auto-reconnection if MT5 is disconnected with exponential backoff."""
+    def auto_reconnect(self, launch_if_closed: bool = False) -> bool:
+        """Attempt auto-reconnection if MT5 is running and disconnected."""
         if not self._reconnect_enabled or self._is_reconnecting:
             return False
         if self.is_connected:
@@ -247,12 +301,15 @@ class MT5Service:
         if now - self._last_reconnect_attempt < self._backoff_delay:
             return False
 
+        if not launch_if_closed and not self._is_terminal_running():
+            return False
+
         self._is_reconnecting = True
         self._last_reconnect_attempt = now
         self._reconnect_attempts += 1
         logger.info(f"🔄 MT5 auto-reconnect attempt #{self._reconnect_attempts} (backoff: {self._backoff_delay:.1f}s)...")
         try:
-            ok = self.connect()
+            ok = self.connect(launch_if_closed=launch_if_closed)
             if ok:
                 logger.info(f"✅ MT5 auto-reconnect SUCCEEDED on attempt #{self._reconnect_attempts}")
                 self._reconnect_attempts = 0
@@ -272,10 +329,13 @@ class MT5Service:
     def disconnect(self):
         """Shutdown the MT5 connection."""
         try:
-            mt5.shutdown()
+            if mt5 is not None:
+                mt5.shutdown()
         except Exception:
             pass
         self._connected = False
+        self._last_conn_result = False
+        self._last_conn_check = 0.0
 
     @property
     def is_connected(self) -> bool:

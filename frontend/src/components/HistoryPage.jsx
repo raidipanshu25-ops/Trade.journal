@@ -50,17 +50,14 @@ export function HistoryPage({ mt5Connected, historyUpdatedCounter }) {
     <div>
       <div className="page-header">
         <h2>Trade History Journal</h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <p>Your complete record of closed positions and historical performance.</p>
-          <button 
-            className="btn btn-secondary" 
-            onClick={handleSync} 
-            disabled={syncing || !mt5Connected}
-            title={!mt5Connected ? 'Connect MT5 to sync' : 'Sync latest historical trades'}
-          >
-            {syncing ? 'Syncing...' : 'Sync MT5'}
-          </button>
-        </div>
+        <button 
+          className="btn btn-secondary" 
+          onClick={handleSync} 
+          disabled={syncing || !mt5Connected}
+          title={!mt5Connected ? 'Connect MT5 to sync' : 'Sync latest historical trades'}
+        >
+          {syncing ? 'Syncing...' : 'Sync MT5'}
+        </button>
       </div>
 
       {stats && (
@@ -141,12 +138,12 @@ export function HistoryPage({ mt5Connected, historyUpdatedCounter }) {
 
                   return (
                     <tr key={trade.position_id || trade.ticket}>
-                      <td style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: 'var(--text-2)' }}>
+                      <td style={{ fontFamily: 'var(--mono)', fontSize: '0.84rem', color: 'var(--text-2)' }}>
                         #{trade.position_id || trade.ticket}
                       </td>
                       <td>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-0)' }}>{trade.date}</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-2)', fontFamily: 'var(--mono)' }}>
+                        <div style={{ fontSize: '0.92rem', color: 'var(--text-0)' }}>{trade.date}</div>
+                        <div style={{ fontSize: '0.82rem', color: 'var(--text-2)', fontFamily: 'var(--mono)' }}>
                           {trade.close_time
                             ? (trade.close_time.includes('T')
                                 ? trade.close_time.split('T')[1]?.substring(0, 8)
@@ -161,7 +158,7 @@ export function HistoryPage({ mt5Connected, historyUpdatedCounter }) {
                         </span>
                       </td>
                       <td style={{ textAlign: 'right', fontFamily: 'var(--mono)' }}>{trade.volume}</td>
-                      <td style={{ textAlign: 'right', fontFamily: 'var(--mono)', fontSize: '0.78rem', color: 'var(--text-1)' }}>
+                      <td style={{ textAlign: 'right', fontFamily: 'var(--mono)', fontSize: '0.88rem', color: 'var(--text-1)' }}>
                         <div>{(trade.open_price || 0).toFixed(5)}</div>
                         <div style={{ color: 'var(--text-2)' }}>{(trade.close_price || 0).toFixed(5)}</div>
                       </td>
@@ -183,7 +180,7 @@ export function HistoryPage({ mt5Connected, historyUpdatedCounter }) {
                           {trade.profit > 0 ? '+' : ''}{trade.profit.toFixed(2)}
                         </span>
                         {commSwap !== 0 && (
-                          <span style={{ fontSize: '0.72rem', fontWeight: 400, color: 'var(--text-2)', marginLeft: '6px' }}>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 400, color: 'var(--text-2)', marginLeft: '6px' }}>
                             ({commSwap.toFixed(2)})
                           </span>
                         )}

@@ -24,7 +24,6 @@ export function WebTerminalPage({ accounts }) {
       <div>
         <div className="page-header">
           <h2>Web Terminal</h2>
-          <p>Access your trading accounts from the browser.</p>
         </div>
         <div style={{
           background: 'var(--bg-2)', border: '1px solid var(--border)',
@@ -49,7 +48,6 @@ export function WebTerminalPage({ accounts }) {
     <div>
       <div className="page-header">
         <h2>Web Terminal</h2>
-        <p>Access your MT5 trading account directly from the browser.</p>
       </div>
 
       {/* Account selector */}
@@ -87,14 +85,14 @@ export function WebTerminalPage({ accounts }) {
             <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-0)', fontFamily: 'var(--mono)' }}>
               Account #{selectedAccount.login}
             </div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-2)' }}>{selectedAccount.server}</div>
+            <div style={{ fontSize: '0.88rem', color: 'var(--text-2)' }}>{selectedAccount.server}</div>
           </div>
           <div style={{
             marginLeft: 'auto',
             display: 'flex', alignItems: 'center', gap: '6px',
             background: selectedAccount.state === 'DEPLOYED' ? 'var(--green-dim)' : 'var(--red-dim)',
             border: `1px solid ${selectedAccount.state === 'DEPLOYED' ? 'var(--green-border)' : 'var(--red-border)'}`,
-            borderRadius: '999px', padding: '4px 14px', fontSize: '0.73rem', fontWeight: 600,
+            borderRadius: '999px', padding: '5px 14px', fontSize: '0.82rem', fontWeight: 600,
           }}>
             <span style={{
               width: 7, height: 7, borderRadius: '50%', display: 'inline-block',
@@ -112,12 +110,12 @@ export function WebTerminalPage({ accounts }) {
           display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '24px',
         }}>
           <div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Login ID</div>
-            <div style={{ fontFamily: 'var(--mono)', fontWeight: 600, color: 'var(--text-0)', fontSize: '0.95rem' }}>{selectedAccount.login}</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Login ID</div>
+            <div style={{ fontFamily: 'var(--mono)', fontWeight: 600, color: 'var(--text-0)', fontSize: '0.98rem' }}>{selectedAccount.login}</div>
           </div>
           <div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Server</div>
-            <div style={{ fontFamily: 'var(--mono)', fontWeight: 600, color: 'var(--text-0)', fontSize: '0.95rem' }}>{selectedAccount.server}</div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>Server</div>
+            <div style={{ fontFamily: 'var(--mono)', fontWeight: 600, color: 'var(--text-0)', fontSize: '0.98rem' }}>{selectedAccount.server}</div>
           </div>
         </div>
 
@@ -199,13 +197,13 @@ export function WebTerminalPage({ accounts }) {
                 width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
                 background: 'var(--cyan-dim)', border: '1px solid var(--cyan-border)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: '0.78rem', fontWeight: 700, color: 'var(--cyan)',
+                fontSize: '0.86rem', fontWeight: 700, color: 'var(--cyan)',
               }}>
                 {s.step}
               </div>
               <div>
-                <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-0)', marginBottom: '2px' }}>{s.title}</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-2)' }}>{s.desc}</div>
+                <div style={{ fontWeight: 600, fontSize: '0.94rem', color: 'var(--text-0)', marginBottom: '2px' }}>{s.title}</div>
+                <div style={{ fontSize: '0.86rem', color: 'var(--text-2)' }}>{s.desc}</div>
               </div>
             </div>
           ))}
@@ -228,8 +226,8 @@ export function WebTerminalPage({ accounts }) {
             borderRadius: 'var(--radius-l)', padding: '18px 16px', textAlign: 'center',
           }}>
             <div style={{ fontSize: '1.5rem', marginBottom: '8px' }}>{f.icon}</div>
-            <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-0)', marginBottom: '4px' }}>{f.title}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-2)' }}>{f.desc}</div>
+            <div style={{ fontWeight: 600, fontSize: '0.94rem', color: 'var(--text-0)', marginBottom: '4px' }}>{f.title}</div>
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-2)' }}>{f.desc}</div>
           </div>
         ))}
       </div>

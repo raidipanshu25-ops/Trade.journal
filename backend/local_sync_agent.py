@@ -512,8 +512,16 @@ def connect_mt5(mt5_path=None, max_retries: int = 1) -> bool:
     if not mt5_path:
         mt5_path = auto_detect_mt5_path()
 
+    was_running = is_mt5_running()
     if mt5_path:
         ensure_mt5_gui_running(mt5_path)
+        if not was_running:
+            deadline = time.time() + 5.0
+            while time.time() < deadline:
+                if is_mt5_running():
+                    time.sleep(1.5)
+                    break
+                time.sleep(0.5)
 
     retry_count = 0
     while True:
@@ -987,7 +995,7 @@ async def live_stream_loop(backend_url: str = "", sync_token: str = "", mt5_path
                                 _mt5_lock_reason = ""
                                 await asyncio.to_thread(connect_mt5, mt5_path, 2)
 
-                            elif cmd == "lock_mt5":
+                            elif cmd in ("lock_mt5", "close_mt5"):
                                 reason = msg.get("reason", "Discipline rule triggered")
                                 print_warning(f"🔒 Discipline enforcement: {reason}")
                                 _mt5_locked_by_rules = True

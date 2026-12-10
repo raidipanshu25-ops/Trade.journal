@@ -156,18 +156,18 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
           </div>
 
           <div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-0)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ fontSize: '0.94rem', fontWeight: 600, color: 'var(--text-0)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               MT5 Access
               {hasOverride && (
                 <span style={{
-                  fontSize: '0.55rem', padding: '1px 5px', borderRadius: '3px',
+                  fontSize: '0.76rem', padding: '2px 7px', borderRadius: '4px',
                   background: 'var(--amber-dim)', color: 'var(--amber)',
                   border: '1px solid var(--amber-border)', fontWeight: 700,
                   letterSpacing: '0.5px', textTransform: 'uppercase', fontFamily: 'var(--mono)',
                 }}>Override</span>
               )}
             </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-2)', fontFamily: 'var(--mono)', marginTop: '2px', fontWeight: 500 }}>
+            <div style={{ fontSize: '0.86rem', color: 'var(--text-2)', fontFamily: 'var(--mono)', marginTop: '2px', fontWeight: 500 }}>
               {status.current_time}
             </div>
           </div>
@@ -185,7 +185,7 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
             background: isOpen ? 'var(--green-bright)' : 'var(--amber)',
           }} />
           <span style={{
-            fontSize: '0.75rem', fontWeight: 800, fontFamily: 'var(--mono)',
+            fontSize: '0.82rem', fontWeight: 800, fontFamily: 'var(--mono)',
             color: isOpen ? 'var(--green-bright)' : 'var(--amber)',
             textTransform: 'uppercase', letterSpacing: '0.8px',
           }}>
@@ -196,15 +196,20 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
 
       {/* Reason line */}
       <div style={{
-        fontSize: '0.84rem', color: 'var(--text-0)', marginBottom: '14px',
+        fontSize: '0.92rem', color: 'var(--text-0)', marginBottom: '14px',
         padding: '10px 14px', background: 'rgba(255,255,255,0.03)',
         borderRadius: '6px', border: '1px solid rgba(255,255,255,0.1)',
         lineHeight: 1.5, fontWeight: 500,
       }}>
         <div>{status.reason || '—'}</div>
-        {!isOpen && (
-          <div style={{ fontSize: '0.74rem', color: 'var(--cyan)', marginTop: '4px', fontFamily: 'var(--mono)' }}>
+        {!isOpen && status.enforce_close_active && (
+          <div style={{ fontSize: '0.84rem', color: 'var(--cyan)', marginTop: '4px', fontFamily: 'var(--mono)' }}>
             🟢 Dashboard connection remains established. MT5 closed to enforce rules.
+          </div>
+        )}
+        {!status.auto_enforce_rules && (
+          <div style={{ fontSize: '0.84rem', color: 'var(--text-2)', marginTop: '4px', fontFamily: 'var(--mono)' }}>
+            ℹ️ Monitor only mode (`auto_enforce_rules: false`) — MT5 will not be auto-closed.
           </div>
         )}
       </div>
@@ -220,15 +225,15 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
           <div>
-            <div style={{ fontSize: '0.74rem', color: 'var(--text-2)', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.8px', fontWeight: 700 }}>Daily P&L</div>
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-2)', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.8px', fontWeight: 700 }}>Daily P&L</div>
             <div style={{
-              fontSize: '1.05rem', fontWeight: 700, fontFamily: 'var(--mono)',
+              fontSize: '1.1rem', fontWeight: 700, fontFamily: 'var(--mono)',
               color: pnlPositive ? 'var(--green-bright)' : 'var(--red-bright)',
               marginTop: '2px',
             }}>
               {pnlPositive ? '+' : ''}{pnl.toFixed(2)}
               {status.daily_loss_pct > 0 && (
-                <span style={{ fontSize: '0.78rem', color: 'var(--red-bright)', marginLeft: '6px', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.86rem', color: 'var(--red-bright)', marginLeft: '6px', fontWeight: 600 }}>
                   ({status.daily_loss_pct.toFixed(2)}%)
                 </span>
               )}
@@ -236,7 +241,7 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
           </div>
         </div>
         {!isOpen && status.next_session_open && (
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-1)', fontFamily: 'var(--mono)', fontWeight: 500 }}>
+          <div style={{ fontSize: '0.86rem', color: 'var(--text-1)', fontFamily: 'var(--mono)', fontWeight: 500 }}>
             Next: <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{status.next_session_open}</span>
           </div>
         )}
@@ -250,7 +255,7 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
             onClick={() => handleOverride('close')}
             disabled={overrideLoading === 'close'}
             style={{
-              fontSize: '0.78rem', padding: '6px 14px', fontWeight: 600,
+              fontSize: '0.86rem', padding: '7px 15px', fontWeight: 600,
               background: 'var(--red-dim)', color: 'var(--red-bright)',
               borderColor: 'var(--red-border)',
             }}
@@ -265,9 +270,9 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
             onClick={() => handleOverride('open')}
             disabled={overrideLoading === 'open' || status.force_open_disabled}
             style={{
-              fontSize: '0.78rem', padding: '6px 14px', fontWeight: 600,
+              fontSize: '0.86rem', padding: '7px 15px', fontWeight: 600,
               background: status.force_open_disabled ? 'var(--bg-3)' : 'var(--green-dim)',
-              color: status.force_open_disabled ? 'var(--text-3)' : 'var(--green-bright)',
+              color: status.force_open_disabled ? 'var(--text-2)' : 'var(--green-bright)',
               borderColor: status.force_open_disabled ? 'var(--border)' : 'var(--green-border)',
               cursor: status.force_open_disabled ? 'not-allowed' : 'pointer',
             }}
@@ -283,10 +288,10 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
             onClick={handleForceOpen}
             disabled={true}
             style={{
-              fontSize: '0.78rem', padding: '6px 14px', fontWeight: 600,
-              background: 'var(--bg-3)', color: 'var(--text-3)',
+              fontSize: '0.86rem', padding: '7px 15px', fontWeight: 600,
+              background: 'var(--bg-3)', color: 'var(--text-2)',
               borderColor: 'var(--border)', cursor: 'not-allowed',
-              opacity: 0.6,
+              opacity: 0.72,
             }}
             title="Force Open already used in this session"
             id="mt5-emergency-override"
@@ -297,7 +302,7 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
         {/* Show remaining extra trades when force-open is active */}
         {isOpen && status.force_open_active_session && status.force_open_extra_remaining > 0 && (
           <div style={{
-            fontSize: '0.74rem', padding: '5px 12px', borderRadius: '5px',
+            fontSize: '0.82rem', padding: '5px 12px', borderRadius: '5px',
             background: 'var(--amber-dim)', border: '1px solid var(--amber-border)',
             color: 'var(--amber)', fontFamily: 'var(--mono)', fontWeight: 700,
           }}>
@@ -308,7 +313,7 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
           <button
             className="btn btn-secondary"
             onClick={() => handleOverride('clear')}
-            style={{ fontSize: '0.78rem', padding: '6px 14px', fontWeight: 600 }}
+            style={{ fontSize: '0.86rem', padding: '7px 15px', fontWeight: 600 }}
             id="mt5-clear-override"
           >
             Auto Mode
@@ -318,7 +323,7 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
           className="btn btn-secondary"
           onClick={handleReset}
           disabled={loading}
-          style={{ fontSize: '0.74rem', padding: '5px 12px', opacity: 0.85, fontWeight: 500 }}
+          style={{ fontSize: '0.84rem', padding: '6px 13px', opacity: 0.9, fontWeight: 500 }}
           title="Reset daily state (testing)"
           id="mt5-reset-day"
         >
@@ -329,18 +334,18 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
       {/* MT5 exe warning */}
       {!status.mt5_exe_found && (
         <div style={{
-          marginTop: '12px', padding: '8px 12px', borderRadius: '6px',
+          marginTop: '12px', padding: '10px 14px', borderRadius: '6px',
           background: 'var(--amber-dim)', border: '1px solid var(--amber-border)',
-          fontSize: '0.76rem', color: 'var(--amber)', lineHeight: 1.5,
+          fontSize: '0.85rem', color: 'var(--amber)', lineHeight: 1.5,
         }}>
-          MT5 executable not found. Set <code style={{ fontFamily: 'var(--mono)', fontSize: '0.74rem' }}>MT5_PATH</code> in backend <code style={{ fontFamily: 'var(--mono)', fontSize: '0.74rem' }}>.env</code>.
+          MT5 executable not found. Set <code style={{ fontFamily: 'var(--mono)', fontSize: '0.84rem' }}>MT5_PATH</code> in backend <code style={{ fontFamily: 'var(--mono)', fontSize: '0.84rem' }}>.env</code>.
         </div>
       )}
 
       {/* Event Log */}
       {status.log && status.log.length > 0 && (
         <details style={{ marginTop: '12px' }}>
-          <summary style={{ fontSize: '0.78rem', color: 'var(--text-2)', cursor: 'pointer', userSelect: 'none', fontFamily: 'var(--mono)', fontWeight: 600 }}>
+          <summary style={{ fontSize: '0.86rem', color: 'var(--text-2)', cursor: 'pointer', userSelect: 'none', fontFamily: 'var(--mono)', fontWeight: 600 }}>
             Event Log ({status.log.length})
           </summary>
           <div style={{
@@ -350,7 +355,7 @@ export function MT5AccessPanel({ wsStatus: wsMt5Access }) {
           }}>
             {[...status.log].reverse().map((entry, i) => (
               <div key={i} style={{
-                fontSize: '0.74rem', color: 'var(--text-1)', fontFamily: 'var(--mono)',
+                fontSize: '0.84rem', color: 'var(--text-1)', fontFamily: 'var(--mono)',
                 padding: '2px 0', lineHeight: 1.5,
               }}>
                 {entry}

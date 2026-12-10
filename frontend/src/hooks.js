@@ -74,13 +74,19 @@ export function useLiveData() {
       if (!mountedRef.current) return;
       try {
         const base = import.meta.env.VITE_API_URL || '';
-        const res = await fetch(`${base}/api/positions-live`);
+        const token = localStorage.getItem('tj-auth-token');
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const res = await fetch(`${base}/api/positions-live`, { headers });
         if (res.ok) {
           const data = await res.json();
           if (mountedRef.current) {
             setPositions(data.positions || []);
             setAccount(data.account || null);
-            setConnected(data.connected || false);
+            setConnected(Boolean(data.connected));
+            if (data.connector_connected !== undefined) setConnectorConnected(Boolean(data.connector_connected));
+            if (data.mt5_connected !== undefined) setMt5Connected(Boolean(data.mt5_connected));
+            if (data.mt5_status !== undefined) setMt5Status(data.mt5_status);
+            if (data.lock_reason !== undefined) setLockReason(data.lock_reason);
           }
         }
       } catch {

@@ -61,7 +61,7 @@ export function TradesTable({ positions = [] }) {
 
             return (
               <tr key={pos.ticket}>
-                <td style={{ color: 'var(--text-2)', fontSize: '0.72rem' }}>{pos.ticket}</td>
+                <td style={{ color: 'var(--text-2)', fontSize: '0.84rem' }}>{pos.ticket}</td>
                 <td style={{ fontWeight: 700, color: 'var(--text-0)', letterSpacing: '0.3px' }}>
                   {pos.symbol}
                 </td>
@@ -77,10 +77,10 @@ export function TradesTable({ positions = [] }) {
                   {pos.profit >= 0 ? '+' : ''}{pos.profit.toFixed(2)}
                 </td>
                 <td>{fmt(pos.duration_minutes)}</td>
-                <td style={{ color: pos.sl ? 'var(--red-bright)' : 'var(--text-3)' }}>
+                <td style={{ color: pos.sl ? 'var(--red-bright)' : 'var(--text-2)' }}>
                   {pos.sl || '—'}
                 </td>
-                <td style={{ color: pos.tp ? 'var(--green-bright)' : 'var(--text-3)' }}>
+                <td style={{ color: pos.tp ? 'var(--green-bright)' : 'var(--text-2)' }}>
                   {pos.tp || '—'}
                 </td>
               </tr>

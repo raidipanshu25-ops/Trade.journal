@@ -36,8 +36,8 @@ function PasswordStrength({ password }) {
   return (
     <div style={{ marginTop: '8px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-        <span style={{ fontSize: '11px', color: '#8A8D93' }}>Password strength</span>
-        <span style={{ fontSize: '11px', color: s.color, fontWeight: 600 }}>{s.label}</span>
+        <span style={{ fontSize: '12.5px', color: '#B8B6B0' }}>Password strength</span>
+        <span style={{ fontSize: '12.5px', color: s.color, fontWeight: 600 }}>{s.label}</span>
       </div>
       <div style={{ width: '100%', height: '3px', background: 'rgba(255,255,255,0.08)', borderRadius: '99px', overflow: 'hidden' }}>
         <div style={{ width: `${s.level}%`, height: '100%', background: s.color, borderRadius: '99px', transition: 'all 250ms ease' }} />
@@ -257,12 +257,12 @@ export function LoginPage({ onLogin, onBack }) {
           color: rgba(252, 251, 252, 0.85);
         }
         .ff-login-back {
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          color: rgba(252, 251, 252, 0.8);
-          padding: 7px 14px;
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          color: #ECEAE4;
+          padding: 8px 16px;
           border-radius: 8px;
-          font-size: 13px;
+          font-size: 14.5px;
           font-weight: 500;
           cursor: pointer;
           transition: all 0.2s ease;
@@ -293,15 +293,15 @@ export function LoginPage({ onLogin, onBack }) {
           max-width: 404px;
         }
         .ff-login-title {
-          font-size: 28px;
+          font-size: 32px;
           font-weight: 700;
           letter-spacing: -0.025em;
           color: #FFFFFF;
-          margin: 0 0 6px 0;
+          margin: 0 0 8px 0;
         }
         .ff-login-sub {
-          font-size: 14px;
-          color: #8A8D93;
+          font-size: 16px;
+          color: #B8BBC2;
           margin: 0 0 26px 0;
         }
         .ff-oauth-row {
@@ -311,12 +311,12 @@ export function LoginPage({ onLogin, onBack }) {
           margin-bottom: 20px;
         }
         .ff-oauth-btn {
-          height: 44px;
+          height: 46px;
           border-radius: 8px;
-          border: 1px solid rgba(255, 255, 255, 0.14);
+          border: 1px solid rgba(255, 255, 255, 0.22);
           background: #060708;
           color: #FCFBFC;
-          font-size: 13.5px;
+          font-size: 15px;
           font-weight: 500;
           display: flex;
           align-items: center;
@@ -348,24 +348,24 @@ export function LoginPage({ onLogin, onBack }) {
           align-items: center;
           gap: 14px;
           margin: 0 0 20px 0;
-          color: #8A8D93;
-          font-size: 12.5px;
+          color: #B8BBC2;
+          font-size: 14px;
         }
         .ff-or-divider::before,
         .ff-or-divider::after {
           content: "";
           flex: 1;
           height: 1px;
-          background: rgba(255, 255, 255, 0.1);
+          background: rgba(255, 255, 255, 0.14);
         }
         .ff-field {
           margin-bottom: 16px;
         }
         .ff-field label {
           display: block;
-          font-size: 13px;
+          font-size: 14.5px;
           font-weight: 500;
-          color: #E5E7EB;
+          color: #F3F4F6;
           margin-bottom: 7px;
         }
         .ff-input-box {
@@ -375,19 +375,19 @@ export function LoginPage({ onLogin, onBack }) {
         }
         .ff-input {
           width: 100%;
-          height: 44px;
+          height: 46px;
           padding: 0 14px;
           background: #07080A;
-          border: 1px solid rgba(255, 255, 255, 0.14);
+          border: 1px solid rgba(255, 255, 255, 0.22);
           border-radius: 8px;
           color: #FFFFFF;
-          font-size: 14px;
+          font-size: 15.5px;
           font-family: inherit;
           outline: none;
           transition: border-color 0.2s, box-shadow 0.2s;
         }
         .ff-input::placeholder {
-          color: #6B7280;
+          color: #9CA3AF;
         }
         .ff-input:focus {
           border-color: #3FE0A8;
@@ -420,7 +420,7 @@ export function LoginPage({ onLogin, onBack }) {
           border: none;
           padding: 0;
           color: #46DDB0;
-          font-size: 13px;
+          font-size: 14.5px;
           font-weight: 500;
           cursor: pointer;
           font-family: inherit;
@@ -431,13 +431,13 @@ export function LoginPage({ onLogin, onBack }) {
         }
         .ff-submit-btn {
           width: 100%;
-          height: 46px;
+          height: 48px;
           border-radius: 8px;
           border: none;
           background: linear-gradient(135deg, #56E3B6 0%, #34D399 100%);
-          color: #FFFFFF;
-          font-size: 14.5px;
-          font-weight: 600;
+          color: #09090A;
+          font-size: 16px;
+          font-weight: 700;
           cursor: pointer;
           font-family: inherit;
           transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
@@ -455,25 +455,25 @@ export function LoginPage({ onLogin, onBack }) {
           background: rgba(243, 49, 49, 0.1);
           border: 1px solid rgba(243, 49, 49, 0.3);
           color: #FCA5A5;
-          padding: 10px 13px;
+          padding: 11px 14px;
           border-radius: 8px;
-          font-size: 13px;
+          font-size: 14.5px;
           margin-bottom: 14px;
         }
         .ff-alert-info {
           background: rgba(1, 255, 166, 0.08);
           border: 1px solid rgba(1, 255, 166, 0.25);
           color: #99F6E4;
-          padding: 10px 13px;
+          padding: 11px 14px;
           border-radius: 8px;
-          font-size: 12.5px;
+          font-size: 14px;
           margin-bottom: 14px;
         }
 
         /* ── Right Showcase Card ── */
         .ff-login-showcase {
           background: linear-gradient(180deg, #0D0E12 0%, #090A0D 100%);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.14);
           border-radius: 20px;
           padding: 46px 0 0 46px;
           display: flex;
@@ -488,7 +488,7 @@ export function LoginPage({ onLogin, onBack }) {
           margin-bottom: 32px;
         }
         .ff-showcase-eyebrow {
-          font-size: 11px;
+          font-size: 13.5px;
           font-weight: 700;
           letter-spacing: 0.14em;
           text-transform: uppercase;
@@ -496,7 +496,7 @@ export function LoginPage({ onLogin, onBack }) {
           margin-bottom: 12px;
         }
         .ff-showcase-h2 {
-          font-size: clamp(26px, 2.5vw, 36px);
+          font-size: clamp(28px, 2.7vw, 38px);
           font-weight: 700;
           letter-spacing: -0.025em;
           line-height: 1.15;
@@ -504,10 +504,10 @@ export function LoginPage({ onLogin, onBack }) {
           margin: 0 0 12px 0;
         }
         .ff-showcase-sub {
-          font-size: 15px;
+          font-size: 16.5px;
           line-height: 1.55;
-          color: #8A8D93;
-          max-width: 440px;
+          color: #C4C7CE;
+          max-width: 460px;
           margin: 0;
         }
 
@@ -925,14 +925,14 @@ export function LoginPage({ onLogin, onBack }) {
                     </button>
                   </div>
                   {confirmPassword && password !== confirmPassword && (
-                    <span style={{ fontSize: '12px', color: '#F33131', marginTop: '5px', display: 'block' }}>
+                    <span style={{ fontSize: '13px', color: '#F33131', marginTop: '5px', display: 'block' }}>
                       Passwords do not match
                     </span>
                   )}
                 </div>
 
                 <div className="ff-form-row-end">
-                  <span style={{ fontSize: '12.5px', color: '#8A8D93' }}>Already registered?</span>
+                  <span style={{ fontSize: '13.5px', color: '#B8B6B0' }}>Already registered?</span>
                   <button
                     type="button"
                     className="ff-mint-link"

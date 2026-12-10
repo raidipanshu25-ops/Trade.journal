@@ -189,7 +189,7 @@ export function MorningRitual({ onComplete, settings }) {
               </button>
             </div>
             {rulesConfirmed.length < rules.length && (
-              <p style={{ textAlign: 'center', marginTop: '10px', fontSize: '0.78rem', color: 'var(--text-3)' }}>
+              <p style={{ textAlign: 'center', marginTop: '10px', fontSize: '0.86rem', color: 'var(--text-2)' }}>
                 Confirm all {rules.length} rules to continue
               </p>
             )}

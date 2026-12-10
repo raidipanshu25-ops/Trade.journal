@@ -22,8 +22,8 @@ const fmt = (v, prefix = '$') => {
 const pnlClass = (v) => (v > 0 ? 'gft-green' : v < 0 ? 'gft-red' : 'gft-neutral');
 const pctBar = (wins, total) => total > 0 ? (wins / total * 100) : 50;
 
-const COLORS = { green: '#10b981', red: '#ef4444', blue: '#3b82f6', cyan: '#22d3ee', grey: '#4b5563' };
-const PAIR_COLORS = ['#22d3ee', '#f59e0b', '#8b5cf6', '#10b981', '#ef4444', '#ec4899', '#06b6d4', '#a3e635'];
+const COLORS = { green: '#D4FF3F', red: '#EF4444', blue: '#8B8E82', cyan: '#D4FF3F', grey: '#63655D' };
+const PAIR_COLORS = ['#D4FF3F', '#F59E0B', '#A3E635', '#34D399', '#EF4444', '#E2E0DA', '#38BDF8', '#C084FC'];
 
 export function AccountAnalysis({ analytics, account }) {
   const [dirTab, setDirTab] = useState('all'); // all | long | short
@@ -168,11 +168,11 @@ export function AccountAnalysis({ analytics, account }) {
                     <stop offset="95%" stopColor={COLORS.red} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="date" tick={{ fill: '#6b7280', fontSize: 10 }} tickFormatter={d => d.slice(5)} />
-                <YAxis tick={{ fill: '#6b7280', fontSize: 10 }} tickFormatter={v => `$${v}`} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                <XAxis dataKey="date" tick={{ fill: '#B8B6B0', fontSize: 12 }} tickFormatter={d => d.slice(5)} />
+                <YAxis tick={{ fill: '#B8B6B0', fontSize: 12 }} tickFormatter={v => `$${v}`} />
                 <Tooltip
-                  contentStyle={{ background: '#111318', border: '1px solid #1f2937', borderRadius: 8, fontSize: 12 }}
+                  contentStyle={{ background: '#11120F', border: '1px solid rgba(212,255,63,0.22)', borderRadius: 8, fontSize: 13, color: '#ECEAE4' }}
                   formatter={(v) => [`$${v.toFixed(2)}`, 'Cumulative P&L']}
                   labelFormatter={(l) => `Date: ${l}`}
                 />
@@ -382,10 +382,10 @@ export function AccountAnalysis({ analytics, account }) {
             <div className="gft-chart-container" style={{height: 200}}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={analytics.weekday_distribution?.filter(d => d.count > 0) || []} margin={{top: 5, right: 10, left: -10, bottom: 0}}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="day" tick={{fill: '#6b7280', fontSize: 10}} tickFormatter={d => d.slice(0,3)} />
-                  <YAxis tick={{fill: '#6b7280', fontSize: 10}} allowDecimals={false} />
-                  <Tooltip contentStyle={{background: '#111318', border: '1px solid #1f2937', borderRadius: 8, fontSize: 12}} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <XAxis dataKey="day" tick={{fill: '#B8B6B0', fontSize: 12}} tickFormatter={d => d.slice(0,3)} />
+                  <YAxis tick={{fill: '#B8B6B0', fontSize: 12}} allowDecimals={false} />
+                  <Tooltip contentStyle={{background: '#11120F', border: '1px solid rgba(212,255,63,0.22)', borderRadius: 8, fontSize: 13, color: '#ECEAE4'}} />
                   <Bar dataKey="losses" stackId="a" fill={COLORS.red} name="Losses" radius={[0, 0, 0, 0]} />
                   <Bar dataKey="wins" stackId="b" fill={COLORS.green} name="Wins" radius={[2, 2, 0, 0]} />
                 </BarChart>
@@ -680,10 +680,10 @@ export function AccountAnalysis({ analytics, account }) {
               <div className="gft-chart-container" style={{height: 220}}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={pairDailyData} margin={{top: 5, right: 10, left: -10, bottom: 0}}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="day" tick={{fill: '#6b7280', fontSize: 10}} />
-                    <YAxis tick={{fill: '#6b7280', fontSize: 10}} tickFormatter={v => `$${v}`} />
-                    <Tooltip contentStyle={{background: '#111318', border: '1px solid #1f2937', borderRadius: 8, fontSize: 12}} formatter={(v) => `$${v.toFixed(2)}`} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                    <XAxis dataKey="day" tick={{fill: '#B8B6B0', fontSize: 12}} />
+                    <YAxis tick={{fill: '#B8B6B0', fontSize: 12}} tickFormatter={v => `$${v}`} />
+                    <Tooltip contentStyle={{background: '#11120F', border: '1px solid rgba(212,255,63,0.22)', borderRadius: 8, fontSize: 13, color: '#ECEAE4'}} formatter={(v) => `$${v.toFixed(2)}`} />
                     <ReferenceLine y={0} stroke="rgba(255,255,255,0.15)" />
                     {pairSymbols.map((sym, i) => (
                       <Bar key={sym} dataKey={sym} fill={PAIR_COLORS[i % PAIR_COLORS.length]} radius={[2, 2, 0, 0]} />

@@ -229,9 +229,9 @@ export function ProfileSection({ user, onLogout, onUserUpdate }) {
       <div className="card" style={{ marginBottom: '28px' }}>
         {sectionTitle(<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>, 'Active Sessions')}
         {sessLoading ? (
-          <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-2)', fontSize: '0.82rem' }}>Loading sessions...</div>
+          <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-2)', fontSize: '0.88rem' }}>Loading sessions...</div>
         ) : sessions.length === 0 ? (
-          <p style={{ color: 'var(--text-2)', fontSize: '0.82rem' }}>No active sessions found.</p>
+          <p style={{ color: 'var(--text-2)', fontSize: '0.88rem' }}>No active sessions found.</p>
         ) : (
           <div>
             {sessions.map(s => (
@@ -239,7 +239,7 @@ export function ProfileSection({ user, onLogout, onUserUpdate }) {
                 <div>
                   <div className="session-device">
                     {parseUA(s.device_info)}
-                    {s.is_current && <span style={{ marginLeft: '8px', color: 'var(--cyan)', fontSize: '0.7rem', fontFamily: 'var(--mono)' }}>CURRENT</span>}
+                    {s.is_current && <span style={{ marginLeft: '8px', color: 'var(--cyan)', fontSize: '0.78rem', fontFamily: 'var(--mono)' }}>CURRENT</span>}
                   </div>
                   <div className="session-meta">{s.ip_address} · {timeAgo(s.last_active)}</div>
                 </div>

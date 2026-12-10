@@ -126,18 +126,13 @@ async def lifespan(app: FastAPI):
         logger.info("Seeding initial admin user from .env")
         db.create_user("admin", "admin@local", hash_password(ADMIN_PASSWORD), "admin")
 
-    # Connect based on mode
+    # Connect based on mode (attach only if already running; do not pop open MT5 unprompted on boot)
     if MT5_MODE == "local" and _mt5_local:
-        ok = _mt5_local.connect()
+        ok = _mt5_local.connect(launch_if_closed=False)
         if ok:
             logger.info("✅ Local MT5 desktop terminal connected successfully.")
-            # mt5.initialize() starts MT5 in the background — bring window to foreground
-            try:
-                _mt5_access._open_mt5()
-            except Exception:
-                pass
         else:
-            logger.warning("⚠️ Local MT5 terminal not connected — is MetaTrader 5 running?")
+            logger.info("ℹ️ Local MT5 not attached on startup — click Connect on dashboard or open MT5.")
     else:
         if not METAAPI_TOKEN:
             logger.warning("METAAPI_TOKEN not set — MT5 cloud sync disabled. Set it in backend/.env")
@@ -165,18 +160,16 @@ async def lifespan(app: FastAPI):
 _history_updated_flag = False
 
 async def _mt5_reconnect_loop():
-    """Background auto-reconnect loop: checks local MT5 status every 15s and reconnects on drops."""
+    """Background auto-reconnect loop: attaches every 15s when MT5 is already running and not locked."""
     await asyncio.sleep(8)  # Initial wait for server initialization
     while True:
         try:
             if MT5_MODE == "local" and _mt5_local:
-                if not _mt5_local.is_connected:
-                    reconnected = await asyncio.to_thread(_mt5_local.auto_reconnect)
-                    if reconnected:
-                        try:
-                            _mt5_access._open_mt5()
-                        except Exception:
-                            pass
+                if _mt5_access.should_enforce_close():
+                    if _mt5_local.is_connected:
+                        _mt5_local.disconnect()
+                elif not _mt5_local.is_connected:
+                    await asyncio.to_thread(_mt5_local.auto_reconnect, False)
         except asyncio.CancelledError:
             break
         except Exception as e:
@@ -797,6 +790,9 @@ async def start_session_or_reconnect(request: Request = None):
         pass
 
     if MT5_MODE == "sync":
+        if _mt5_access._state.get("manual_override") == "close":
+            _mt5_access.set_override("clear")
+
         user_sync = None
         if user_id:
             user_sync = _get_user_sync_data(user_id)
@@ -815,8 +811,9 @@ async def start_session_or_reconnect(request: Request = None):
                 await agent_ws.send_text(json.dumps({"action": "start_session"}))
                 return {
                     "status": "session_starting",
+                    "mt5_mode": MT5_MODE,
                     "connector_connected": True,
-                    "mt5_connected": True,
+                    "mt5_connected": bool(user_sync.get("mt5_connected", False)),
                     "detail": "Session started — MT5 terminal opening on trader's PC."
                 }
             except Exception as e:
@@ -826,22 +823,42 @@ async def start_session_or_reconnect(request: Request = None):
         is_conn = user_sync.get("connector_connected", False) if user_sync else False
         return {
             "status": "agent_offline" if not is_conn else "session_signal_sent",
+            "mt5_mode": MT5_MODE,
             "connector_connected": is_conn,
             "mt5_connected": False,
             "detail": "Local MT5 connector is not running. Launch it using tjconnector://start or run_connector.bat."
         }
 
     if MT5_MODE == "local" and _mt5_local:
-        _mt5_local.disconnect()
-        ok = _mt5_local.connect()
+        if _mt5_access._state.get("manual_override") == "close":
+            _mt5_access.set_override("clear")
+
+        if _mt5_access.should_enforce_close():
+            st = _mt5_access.get_status()
+            return {
+                "status": "locked",
+                "mt5_mode": MT5_MODE,
+                "mt5_connected": False,
+                "connector_connected": True,
+                "detail": st.get("reason") or "MT5 locked by Auto-Enforce rules. Use Force Open in MT5 Access panel.",
+            }
+
+        await asyncio.to_thread(_mt5_local.disconnect)
+        ok = await asyncio.to_thread(_mt5_local.connect, True)
         if ok:
             try:
-                _mt5_access._open_mt5()
+                await asyncio.to_thread(_mt5_access.tick)
             except Exception:
                 pass
-        return {"status": "connected" if ok else "failed", "mt5_connected": ok, "connector_connected": True}
+        return {
+            "status": "connected" if ok else "failed",
+            "mt5_mode": MT5_MODE,
+            "mt5_connected": ok,
+            "connector_connected": True,
+            "detail": "" if ok else (_mt5_local.last_connect_error or "Could not connect to MetaTrader 5 terminal."),
+        }
 
-    return {"status": "cloud_mode", "detail": "MT5 managed via cloud"}
+    return {"status": "cloud_mode", "mt5_mode": MT5_MODE, "detail": "MT5 managed via cloud"}
 
 
 # ------------------------------------------------------------------ #
@@ -1019,12 +1036,13 @@ async def websocket_live(ws: WebSocket, token: str = None):
                         _history_updated_flag = False
                     is_mt5_conn = snap.get("connected", False)
                     access_st = _mt5_access.get_status()
+                    is_enforced_lock = _mt5_access.should_enforce_close()
                     snapshot = {
                         "connected": True,
                         "connector_connected": True,
                         "mt5_connected": is_mt5_conn,
-                        "mt5_status": "active" if is_mt5_conn else ("locked" if not access_st.get("mt5_is_open", True) else "closed"),
-                        "lock_reason": access_st.get("reason", "") if not is_mt5_conn else "",
+                        "mt5_status": "active" if is_mt5_conn else ("locked" if is_enforced_lock else "closed"),
+                        "lock_reason": access_st.get("reason", "") if (not is_mt5_conn and is_enforced_lock) else "",
                         "account": snap.get("account"),
                         "positions": snap.get("positions", []),
                         "history_updated": hist_flag,
@@ -1077,12 +1095,19 @@ async def websocket_live(ws: WebSocket, token: str = None):
                     is_agent_conn = user_sync.get("connector_connected", False)
                     is_mt5_conn = user_sync.get("mt5_connected", False)
                     access_st = _mt5_access.get_status()
+                    is_enforced_lock = _mt5_access.should_enforce_close()
+                    computed_lock_reason = ""
+                    if not is_mt5_conn:
+                        if user_sync.get("lock_reason"):
+                            computed_lock_reason = user_sync.get("lock_reason", "")
+                        elif is_enforced_lock:
+                            computed_lock_reason = access_st.get("reason", "")
                     snapshot = {
                         "connected": is_agent_conn,
                         "connector_connected": is_agent_conn,
                         "mt5_connected": is_mt5_conn,
-                        "mt5_status": user_sync.get("mt5_status", "closed"),
-                        "lock_reason": user_sync.get("lock_reason", "") or access_st.get("reason", ""),
+                        "mt5_status": user_sync.get("mt5_status", "closed") if not is_mt5_conn else "active",
+                        "lock_reason": computed_lock_reason,
                         "account": user_sync["account"],
                         "positions": user_sync["positions"],
                         "history_updated": hist_flag,
@@ -1166,10 +1191,51 @@ async def websocket_live(ws: WebSocket, token: str = None):
 # ------------------------------------------------------------------ #
 #  Live snapshot REST fallback
 # ------------------------------------------------------------------ #
+def _resolve_sync_user(request: Request = None) -> dict:
+    """Resolve active sync cache for the authenticated user (or first active user)."""
+    user_id = 0
+    if request is not None:
+        try:
+            u = extract_user_from_token(request)
+            if u:
+                user_id = u.get("user_id", 0)
+        except Exception:
+            pass
+    if user_id and user_id in _sync_data:
+        return _sync_data[user_id]
+    if _sync_data:
+        first_uid = next(iter(_sync_data))
+        return _sync_data[first_uid]
+    return _get_user_sync_data(user_id or 1)
+
+
 @app.get("/api/positions-live")
-async def get_positions_live():
+async def get_positions_live(request: Request = None):
     if MT5_MODE == "local" and _mt5_local:
-        return _mt5_local.get_live_snapshot()
+        snap = _mt5_local.get_live_snapshot()
+        is_mt5_conn = snap.get("connected", False)
+        is_enforced_lock = _mt5_access.should_enforce_close()
+        return {
+            **snap,
+            "connected": True,
+            "connector_connected": True,
+            "mt5_connected": is_mt5_conn,
+            "mt5_status": "active" if is_mt5_conn else ("locked" if is_enforced_lock else "closed"),
+            "lock_reason": _mt5_access.get_status().get("reason", "") if (not is_mt5_conn and is_enforced_lock) else "",
+        }
+    if MT5_MODE == "sync":
+        user_sync = _resolve_sync_user(request)
+        is_agent_conn = user_sync.get("connector_connected", False)
+        is_mt5_conn = user_sync.get("mt5_connected", False)
+        return {
+            "connected": is_agent_conn,
+            "connector_connected": is_agent_conn,
+            "mt5_connected": is_mt5_conn,
+            "mt5_status": "active" if is_mt5_conn else user_sync.get("mt5_status", "closed"),
+            "lock_reason": "" if is_mt5_conn else user_sync.get("lock_reason", ""),
+            "account": user_sync.get("account"),
+            "positions": user_sync.get("positions", []),
+        }
     accounts = db.get_mt5_accounts()
     if not accounts or not METAAPI_TOKEN:
         return {"connected": False, "positions": [], "account": None}
@@ -1181,12 +1247,17 @@ async def get_positions_live():
 #  Account info
 # ------------------------------------------------------------------ #
 @app.get("/api/account")
-async def get_account():
+async def get_account(request: Request = None):
     if MT5_MODE == "local" and _mt5_local:
         info = _mt5_local.get_account_info()
         if info is None:
             raise HTTPException(503, "MT5 terminal not connected")
         return info
+    if MT5_MODE == "sync":
+        user_sync = _resolve_sync_user(request)
+        if user_sync.get("account") is None:
+            raise HTTPException(503, "MT5 sync agent not connected")
+        return user_sync["account"]
     accounts = db.get_mt5_accounts()
     if not accounts or not METAAPI_TOKEN:
         raise HTTPException(503, "No MT5 accounts configured")
@@ -1200,9 +1271,11 @@ async def get_account():
 #  Positions & Daily Stats
 # ------------------------------------------------------------------ #
 @app.get("/api/positions")
-async def get_positions():
+async def get_positions(request: Request = None):
     if MT5_MODE == "local" and _mt5_local:
         return _mt5_local.get_open_positions()
+    if MT5_MODE == "sync":
+        return _resolve_sync_user(request).get("positions", [])
     accounts = db.get_mt5_accounts()
     if not accounts or not METAAPI_TOKEN:
         return []
@@ -2065,24 +2138,29 @@ async def _mt5_access_loop():
         try:
             await asyncio.to_thread(_mt5_access.tick)
 
-            # In sync mode: broadcast access state / close commands to active sync agents
+            # In sync mode: broadcast lock/unlock only when enforcement requires it
             if MT5_MODE == "sync" and _sync_data:
-                is_open = _mt5_access._state.get("mt5_is_open", True)
+                enforce_close = _mt5_access.should_enforce_close()
                 reason = _mt5_access._state.get("reason", "Rule violation or out of session")
-                if not is_open:
-                    for uid, udata in _sync_data.items():
-                        agent_ws = udata.get("ws")
-                        if agent_ws:
-                            try:
-                                await agent_ws.send_text(json.dumps({
-                                    "action": "close_mt5",
-                                    "reason": reason
-                                }))
-                                udata["mt5_connected"] = False
-                                udata["mt5_status"] = "out_of_session" if "Outside" in reason else "rule_violated"
-                                udata["lock_reason"] = reason
-                            except Exception:
-                                pass
+                for uid, udata in _sync_data.items():
+                    agent_ws = udata.get("ws")
+                    if not agent_ws:
+                        continue
+                    try:
+                        if enforce_close:
+                            await agent_ws.send_text(json.dumps({
+                                "action": "lock_mt5",
+                                "reason": reason
+                            }))
+                            udata["mt5_connected"] = False
+                            udata["mt5_status"] = "out_of_session" if "Outside" in reason else "rule_violated"
+                            udata["lock_reason"] = reason
+                        elif udata.get("mt5_status") in ("locked", "out_of_session", "rule_violated"):
+                            await agent_ws.send_text(json.dumps({"action": "unlock_mt5"}))
+                            udata["mt5_status"] = "waiting"
+                            udata["lock_reason"] = ""
+                    except Exception:
+                        pass
         except Exception as e:
             logger.warning(f"MT5 Access Controller error: {e}")
         await asyncio.sleep(30)
