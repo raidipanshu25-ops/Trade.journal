@@ -14,17 +14,17 @@ set PY_CMD=
 echo [1/5] Detecting Python (requires Python 3.10 to 3.14)...
 for %%P in (
     "%LOCALAPPDATA%\Python\bin\python.exe"
-    "%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe"
     "%LOCALAPPDATA%\Python\pythoncore-3.12-64\python.exe"
     "%LOCALAPPDATA%\Python\pythoncore-3.11-64\python.exe"
     "%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
     "%LOCALAPPDATA%\Programs\Python\Python311\python.exe"
-    "%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
     "%LOCALAPPDATA%\Programs\Python\Python310\python.exe"
     "%ProgramFiles%\Python312\python.exe"
     "%ProgramFiles%\Python311\python.exe"
-    "%ProgramFiles%\Python314\python.exe"
     "%ProgramFiles%\Python310\python.exe"
+    "%LOCALAPPDATA%\Python\pythoncore-3.14-64\python.exe"
+    "%LOCALAPPDATA%\Programs\Python\Python314\python.exe"
+    "%ProgramFiles%\Python314\python.exe"
 ) do (
     if not defined PY_CMD (
         if exist %%P (

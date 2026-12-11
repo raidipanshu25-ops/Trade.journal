@@ -62,7 +62,12 @@ function LocalMT5Panel({ health, onReconnect }) {
         {connected ? (
           <>✅ Your MetaTrader 5 desktop terminal is connected. Live data is streaming in real-time — positions, account info, and discipline checks are all active.</>
         ) : (
-          <>⚠️ MetaTrader 5 desktop terminal is not detected. Please <strong>start MetaTrader 5</strong> on this computer, then click Reconnect.</>
+          <>
+            ⚠️ MetaTrader 5 desktop terminal is not detected. Please <strong>start MetaTrader 5</strong> on this computer, then click Reconnect.
+            {health?.mt5_error && (
+              <div style={{ marginTop: 6, color: 'var(--red)', fontSize: '0.84rem' }}>{health.mt5_error}</div>
+            )}
+          </>
         )}
       </div>
 

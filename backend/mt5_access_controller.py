@@ -30,6 +30,18 @@ def _to_minutes(time_str):
         return 0
     return int(parts[0]) * 60 + int(parts[1])
 
+def _running_mt5_path() -> str:
+    """Return executable path of a currently running terminal64.exe process, if any."""
+    try:
+        import psutil
+        for p in psutil.process_iter(["name", "exe"]):
+            if "terminal64" in (p.info.get("name") or "").lower() and p.info.get("exe"):
+                return p.info["exe"]
+    except Exception:
+        pass
+    return ""
+
+
 class MT5AccessController:
     def __init__(self, mt5_service=None, db_module=None):
         self.mt5 = mt5_service
@@ -59,6 +71,10 @@ class MT5AccessController:
         env_path = os.environ.get("MT5_PATH", "").strip()
         if env_path and Path(env_path).exists():
             return env_path
+
+        running_path = _running_mt5_path()
+        if running_path and Path(running_path).exists():
+            return running_path
 
         candidates = []
         # 2. Check Windows Registry uninstall keys
@@ -671,10 +687,12 @@ class MT5AccessController:
         self._state["last_checked"] = now.isoformat()
 
         if should_open:
-            self._state["mt5_is_open"] = True
-            # Only launch MT5 if auto_enforce is active; otherwise let user/website start it
+            # Only launch MT5 if auto_enforce is active; otherwise report real running state
             if auto_enforce:
+                self._state["mt5_is_open"] = True
                 self._open_mt5()
+            else:
+                self._state["mt5_is_open"] = self._is_mt5_running(force=True)
         else:
             if auto_enforce:
                 self._state["mt5_is_open"] = False

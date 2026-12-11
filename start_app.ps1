@@ -9,17 +9,17 @@ $pythonExe = $null
 # 1. Check known direct install locations first
 $knownPaths = @(
     "$env:LOCALAPPDATA\Python\bin\python.exe",
-    "$env:LOCALAPPDATA\Python\pythoncore-3.14-64\python.exe",
     "$env:LOCALAPPDATA\Python\pythoncore-3.12-64\python.exe",
     "$env:LOCALAPPDATA\Python\pythoncore-3.11-64\python.exe",
     "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe",
     "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe",
-    "$env:LOCALAPPDATA\Programs\Python\Python314\python.exe",
     "$env:LOCALAPPDATA\Programs\Python\Python310\python.exe",
     "$env:ProgramFiles\Python312\python.exe",
     "$env:ProgramFiles\Python311\python.exe",
-    "$env:ProgramFiles\Python314\python.exe",
-    "$env:ProgramFiles\Python310\python.exe"
+    "$env:ProgramFiles\Python310\python.exe",
+    "$env:LOCALAPPDATA\Python\pythoncore-3.14-64\python.exe",
+    "$env:LOCALAPPDATA\Programs\Python\Python314\python.exe",
+    "$env:ProgramFiles\Python314\python.exe"
 )
 
 foreach ($p in $knownPaths) {

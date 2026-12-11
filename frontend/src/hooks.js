@@ -65,38 +65,38 @@ export function useLiveData() {
   // Track whether WS is currently open so fallback polling can skip
   const wsOpenRef         = useRef(false);
 
+  const fetchLiveOnce = useCallback(async () => {
+    if (!mountedRef.current) return;
+    try {
+      const base = import.meta.env.VITE_API_URL || '';
+      const token = localStorage.getItem('tj-auth-token');
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const res = await fetch(`${base}/api/positions-live`, { headers });
+      if (res.ok) {
+        const data = await res.json();
+        if (mountedRef.current) {
+          setPositions(data.positions || []);
+          setAccount(data.account || null);
+          setConnected(Boolean(data.connected));
+          if (data.connector_connected !== undefined) setConnectorConnected(Boolean(data.connector_connected));
+          if (data.mt5_connected !== undefined) setMt5Connected(Boolean(data.mt5_connected));
+          if (data.mt5_status !== undefined) setMt5Status(data.mt5_status);
+          if (data.lock_reason !== undefined) setLockReason(data.lock_reason);
+        }
+      }
+    } catch {
+      // Silently retry
+    }
+  }, []);
+
   const startFallbackPolling = useCallback(() => {
     if (fallbackTimer.current) return; // Already polling
     setWsStatus('fallback');
     wsOpenRef.current = false;
 
-    const poll = async () => {
-      if (!mountedRef.current) return;
-      try {
-        const base = import.meta.env.VITE_API_URL || '';
-        const token = localStorage.getItem('tj-auth-token');
-        const headers = token ? { Authorization: `Bearer ${token}` } : {};
-        const res = await fetch(`${base}/api/positions-live`, { headers });
-        if (res.ok) {
-          const data = await res.json();
-          if (mountedRef.current) {
-            setPositions(data.positions || []);
-            setAccount(data.account || null);
-            setConnected(Boolean(data.connected));
-            if (data.connector_connected !== undefined) setConnectorConnected(Boolean(data.connector_connected));
-            if (data.mt5_connected !== undefined) setMt5Connected(Boolean(data.mt5_connected));
-            if (data.mt5_status !== undefined) setMt5Status(data.mt5_status);
-            if (data.lock_reason !== undefined) setLockReason(data.lock_reason);
-          }
-        }
-      } catch {
-        // Silently retry
-      }
-    };
-
-    poll(); // Immediate first fetch
-    fallbackTimer.current = setInterval(poll, 2000); // 2s fallback polling
-  }, []);
+    fetchLiveOnce(); // Immediate first fetch
+    fallbackTimer.current = setInterval(fetchLiveOnce, 2000); // 2s fallback polling
+  }, [fetchLiveOnce]);
 
   const connectWs = useCallback(() => {
     if (!mountedRef.current) return;
@@ -203,6 +203,7 @@ export function useLiveData() {
     positions, account, connected, wsStatus, historyUpdatedCounter,
     connectorConnected, mt5Connected, mt5Status, lockReason,
     dailyStats, discipline, journalStats, analytics, mt5Access,
+    refresh: fetchLiveOnce,
   };
 }
 

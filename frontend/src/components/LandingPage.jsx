@@ -160,7 +160,6 @@ export function LandingPage({ onGetStarted }) {
   const [marqueePaused, setMarqueePaused] = useState(false);
   const [activeCardIdx, setActiveCardIdx] = useState(1);
   const [heroSlide, setHeroSlide] = useState(0);
-  const [heroPaused, setHeroPaused] = useState(false);
   const [heroSysIdx, setHeroSysIdx] = useState(1);
   const [revealedWords, setRevealedWords] = useState(0);
   const [cursorLabel, setCursorLabel] = useState('');
@@ -169,9 +168,8 @@ export function LandingPage({ onGetStarted }) {
   const rootRef = useRef(null);
   const dotsCanvasRef = useRef(null);
   const heroRef = useRef(null);
-  const heroBar0Ref = useRef(null);
-  const heroBar1Ref = useRef(null);
-  const heroElapsedRef = useRef(0);
+  const heroSlideRef = useRef(0);
+  const resumeDotsRef = useRef(null);
   const heroSysRailRef = useRef(null);
   const statementRef = useRef(null);
   const workSectionRef = useRef(null);
@@ -225,7 +223,8 @@ export function LandingPage({ onGetStarted }) {
     let my = -9999;
     let t0 = performance.now();
     let lastW = 0;
-    let visible = true;
+    let heroInView = true;
+    let slideVisible = true;
     let raf = 0;
 
     const build = (settled = false) => {
@@ -320,7 +319,7 @@ export function LandingPage({ onGetStarted }) {
         ctx.fill();
       }
 
-      raf = !reduce && visible ? requestAnimationFrame(draw) : 0;
+      raf = !reduce && heroInView && slideVisible ? requestAnimationFrame(draw) : 0;
     };
 
     const go = () => {
@@ -336,12 +335,21 @@ export function LandingPage({ onGetStarted }) {
     }
 
     const obs = new IntersectionObserver((entries) => {
-      visible = entries[0].isIntersecting;
-      if (visible && !raf && !reduce && pts.length) {
+      heroInView = entries[0].isIntersecting;
+      if (heroInView && slideVisible && !raf && !reduce && pts.length) {
         raf = requestAnimationFrame(draw);
       }
     });
-    obs.observe(cv);
+    obs.observe(hero);
+
+    resumeDotsRef.current = (active = true) => {
+      mx = -9999;
+      my = -9999;
+      slideVisible = active;
+      if (heroInView && slideVisible && !raf && !reduce && pts.length) {
+        raf = requestAnimationFrame(draw);
+      }
+    };
 
     let rt = null;
     const onResize = () => {
@@ -355,6 +363,11 @@ export function LandingPage({ onGetStarted }) {
     window.addEventListener('resize', onResize);
 
     const onPointerMove = (e) => {
+      if (heroSlideRef.current !== 0) {
+        mx = -9999;
+        my = -9999;
+        return;
+      }
       const r = cv.getBoundingClientRect();
       mx = e.clientX - r.left;
       my = e.clientY - r.top;
@@ -367,6 +380,7 @@ export function LandingPage({ onGetStarted }) {
     hero.addEventListener('pointerleave', onPointerLeave);
 
     return () => {
+      resumeDotsRef.current = null;
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(rt);
       obs.disconnect();
@@ -549,47 +563,43 @@ export function LandingPage({ onGetStarted }) {
     window.scrollTo({ top, behavior: 'smooth' });
   }, [activeCardIdx]);
 
-  // ── 7. Hero Showcase 5-Second Auto-Slider & Progress Slidebar ──────
+  // ── 7. Hero Showcase 5-Second Auto-Slider ─────────────────────────
   useEffect(() => {
-    const f0 = heroBar0Ref.current;
-    const f1 = heroBar1Ref.current;
-    if (f0) f0.style.transform = 'scaleX(0)';
-    if (f1) f1.style.transform = 'scaleX(0)';
     if (!loaderDone) return;
-
-    const activeBar = heroSlide === 0 ? f0 : f1;
-    if (activeBar) {
-      activeBar.style.transform = `scaleX(${Math.min(1, heroElapsedRef.current / 5000)})`;
-    }
-    if (heroPaused) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    let raf = 0;
-    let last = performance.now();
-    const step = (now) => {
-      const dt = Math.min(100, Math.max(0, now - last));
-      last = now;
-      heroElapsedRef.current += dt;
-      const pct = Math.min(1, heroElapsedRef.current / 5000);
-      if (activeBar) activeBar.style.transform = `scaleX(${pct})`;
-      if (heroElapsedRef.current >= 5000) {
-        heroElapsedRef.current = 0;
-        setHeroSlide((s) => (s === 0 ? 1 : 0));
-        return;
-      }
-      raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [loaderDone, heroPaused, heroSlide]);
+    const id = setInterval(() => {
+      setHeroSlide((s) => (s === 0 ? 1 : 0));
+    }, 5000);
+    return () => clearInterval(id);
+  }, [loaderDone]);
 
-  const goToHeroSlide = useCallback((idx) => {
-    const target = ((idx % 2) + 2) % 2;
-    heroElapsedRef.current = 0;
-    if (heroBar0Ref.current) heroBar0Ref.current.style.transform = 'scaleX(0)';
-    if (heroBar1Ref.current) heroBar1Ref.current.style.transform = 'scaleX(0)';
-    setHeroSlide(target);
-  }, []);
+  useEffect(() => {
+    heroSlideRef.current = heroSlide;
+    setCursorBig(false);
+    setCursorLabel('');
+
+    const heroEl = heroRef.current;
+    if (heroEl && document.activeElement && heroEl.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+
+    if (heroSlide === 0) {
+      resumeDotsRef.current?.(true);
+      const resetTimer = setTimeout(() => {
+        const rail = heroSysRailRef.current;
+        if (rail) rail.scrollLeft = 0;
+        setHeroSysIdx(1);
+      }, 880);
+      return () => clearTimeout(resetTimer);
+    }
+
+    // Keep dots animating during slide-out so particles relax home cleanly before offscreen pause
+    const stopTimer = setTimeout(() => {
+      resumeDotsRef.current?.(false);
+    }, 880);
+    return () => clearTimeout(stopTimer);
+  }, [heroSlide]);
 
   const getHeroSysCardStep = (rail) => {
     const firstCard = rail.firstElementChild;
@@ -997,7 +1007,7 @@ export function LandingPage({ onGetStarted }) {
           position: absolute;
           left: var(--lp-pad);
           right: var(--lp-pad);
-          bottom: clamp(74px, 8.8vh, 100px);
+          bottom: clamp(28px, 4.2vh, 48px);
           z-index: 2;
           display: grid;
           grid-template-columns: 1.25fr 1fr 1fr auto;
@@ -1083,7 +1093,7 @@ export function LandingPage({ onGetStarted }) {
           flex-direction: column;
           justify-content: center;
           padding-top: clamp(76px, 9.5vh, 102px);
-          padding-bottom: clamp(68px, 8.5vh, 92px);
+          padding-bottom: clamp(28px, 4.2vh, 48px);
         }
         .lp-hs-head {
           display: flex;
@@ -1135,108 +1145,6 @@ export function LandingPage({ onGetStarted }) {
         }
         .lp-hs-card:hover .ds {
           max-height: 120px;
-        }
-
-        /* ── Persistent 5s Progress Slidebar ── */
-        .lp-hero-slidebar {
-          position: absolute;
-          left: var(--lp-pad);
-          right: var(--lp-pad);
-          bottom: clamp(14px, 2vh, 22px);
-          z-index: 6;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-          padding-top: 10px;
-          border-top: 1px solid rgba(255, 255, 255, 0.09);
-          background: linear-gradient(180deg, rgba(9, 9, 10, 0) 0%, rgba(9, 9, 10, 0.78) 100%);
-        }
-        .lp-hsb-tabs {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 14px;
-          flex: 1;
-          max-width: 520px;
-        }
-        .lp-hsb-tab {
-          background: none;
-          border: none;
-          padding: 0;
-          color: var(--lp-smoke);
-          cursor: pointer;
-          text-align: left;
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-          font-family: var(--lp-b);
-          transition: color 0.25s;
-        }
-        .lp-hsb-tab:hover,
-        .lp-hsb-tab.active {
-          color: var(--lp-bone);
-        }
-        .lp-hsb-meta {
-          display: flex;
-          align-items: baseline;
-          gap: 9px;
-          font-size: 16.5px;
-          font-weight: 500;
-          letter-spacing: 0.02em;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .lp-hsb-meta b {
-          font-family: var(--lp-m);
-          font-size: 15.5px;
-          font-weight: 700;
-          color: var(--lp-smoke);
-          transition: color 0.25s;
-        }
-        .lp-hsb-tab.active .lp-hsb-meta b {
-          color: var(--lp-acid);
-        }
-        .lp-hsb-track {
-          position: relative;
-          width: 100%;
-          height: 3px;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.14);
-          overflow: hidden;
-        }
-        .lp-hsb-fill {
-          position: absolute;
-          inset: 0;
-          background: var(--lp-acid);
-          transform-origin: left center;
-          transform: scaleX(0);
-          will-change: transform;
-        }
-        .lp-hsb-ctrl {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-shrink: 0;
-        }
-        .lp-hsb-count {
-          font-family: var(--lp-d);
-          font-weight: 800;
-          font-size: 20px;
-          line-height: 1;
-          color: var(--lp-smoke);
-          letter-spacing: 0.04em;
-          font-variant-numeric: tabular-nums;
-          margin-right: 4px;
-        }
-        .lp-hsb-count b {
-          color: var(--lp-acid);
-          font-weight: 800;
-        }
-        .lp-hsb-btn {
-          width: 38px;
-          height: 38px;
-          font-size: 16.5px;
         }
 
         /* ── Statement & About (01) ── */
@@ -1985,11 +1893,11 @@ export function LandingPage({ onGetStarted }) {
           .lp-hero-meta {
             grid-template-columns: 1fr;
             gap: 12px;
-            bottom: 72px;
+            bottom: 24px;
           }
           .lp-hs {
             padding-top: 72px;
-            padding-bottom: 66px;
+            padding-bottom: 28px;
           }
           .lp-hs-head {
             margin-bottom: 14px;
@@ -2011,9 +1919,6 @@ export function LandingPage({ onGetStarted }) {
           }
           .lp-card.lp-hs-card h3 {
             font-size: 32px;
-          }
-          .lp-hsb-count {
-            display: none;
           }
           .lp-scroll { display: none; }
           .lp-phases { grid-template-columns: 1fr; gap: 28px; }
@@ -2152,7 +2057,7 @@ export function LandingPage({ onGetStarted }) {
         </div>
       )}
 
-      {/* ── Hero Section (5s Auto-Switcher + Progress Slidebar) ── */}
+      {/* ── Hero Section (5s Auto-Switcher) ── */}
       <section className="lp-hero" ref={heroRef}>
         <div
           className="lp-hero-slider-track"
@@ -2284,73 +2189,6 @@ export function LandingPage({ onGetStarted }) {
                 renderSystemCard(sys, 'lp-hs-card', heroSlide === 1 ? undefined : -1)
               )}
             </div>
-          </div>
-        </div>
-
-        {/* ── Persistent 5-Second Progress Slidebar & Controls ── */}
-        <div
-          className="lp-hero-slidebar"
-          role="region"
-          aria-label="Hero slidebar controls"
-        >
-          <div className="lp-hsb-tabs">
-            {[
-              { id: 0, num: '01', label: 'Trade.Journal' },
-              { id: 1, num: '02', label: 'Systems That Protect Edge' },
-            ].map((item) => {
-              const active = heroSlide === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`lp-hsb-tab ${active ? 'active' : ''}`}
-                  onClick={() => goToHeroSlide(item.id)}
-                  aria-current={active ? 'true' : undefined}
-                >
-                  <span className="lp-hsb-meta">
-                    <b>{item.num}</b>
-                    <span>{item.label}</span>
-                  </span>
-                  <span className="lp-hsb-track" aria-hidden="true">
-                    <span
-                      ref={item.id === 0 ? heroBar0Ref : heroBar1Ref}
-                      className="lp-hsb-fill"
-                    />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="lp-hsb-ctrl">
-            <span className="lp-hsb-count" aria-live="polite">
-              <b>{String(heroSlide + 1).padStart(2, '0')}</b> / 02
-            </span>
-            <button
-              type="button"
-              className="lp-arrow-btn lp-hsb-btn"
-              aria-label={heroPaused ? 'Resume 5-second auto-slide' : 'Pause 5-second auto-slide'}
-              title={heroPaused ? 'Resume auto-slide' : 'Pause auto-slide'}
-              onClick={() => setHeroPaused((p) => !p)}
-            >
-              {heroPaused ? '▶' : '❚❚'}
-            </button>
-            <button
-              type="button"
-              className="lp-arrow-btn lp-hsb-btn"
-              aria-label="Previous hero slide"
-              onClick={() => goToHeroSlide(heroSlide - 1)}
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className="lp-arrow-btn lp-hsb-btn"
-              aria-label="Next hero slide"
-              onClick={() => goToHeroSlide(heroSlide + 1)}
-            >
-              →
-            </button>
           </div>
         </div>
       </section>

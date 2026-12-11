@@ -16,6 +16,21 @@ import { DashboardHome } from './components/DashboardHome';
 import { applyThemePreset, applyBgPreset, applyAccentPreset, applyTextPreset } from './utils/theme';
 import { api, authApi } from './api';
 
+const AUTH_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
+
+function clearStoredAuth() {
+  localStorage.removeItem('tj-auth-token');
+  localStorage.removeItem('tj-login-at');
+}
+
+function isStoredLoginFresh() {
+  const token = localStorage.getItem('tj-auth-token');
+  if (!token) return false;
+  const loginAt = Number(localStorage.getItem('tj-login-at'));
+  if (!loginAt || Number.isNaN(loginAt)) return false;
+  return Date.now() - loginAt < AUTH_MAX_AGE_MS;
+}
+
 // ── Lazy-load heavy page components ──────────────────────────────────
 // These are only fetched from the server when the user first navigates
 // to that page, keeping the initial JS bundle lean.
@@ -76,35 +91,80 @@ function App() {
   }), []);
 
   // ── Authentication ────────────────────────────────────────────────
-  // Health check confirms whether auth is required and validates saved token
-  const [isAuthenticated, setIsAuthenticated] = useState(
-    () => Boolean(localStorage.getItem('tj-auth-token'))
-  );
-
-  useEffect(() => {
-    const handleAuthExpired = () => setIsAuthenticated(false);
-    window.addEventListener('auth-expired', handleAuthExpired);
-
-    api.health().then(health => {
-      if (!health.auth_required) {
-        setIsAuthenticated(true);
-      } else if (localStorage.getItem('tj-auth-token')) {
-        api.getSettings()
-          .then(() => setIsAuthenticated(true))
-          .catch(() => {
-            localStorage.removeItem('tj-auth-token');
-            setIsAuthenticated(false);
-          });
-      } else {
-        setIsAuthenticated(false);
-      }
-    }).catch(() => { /* Backend unreachable — keep current auth state */ });
-
-    return () => window.removeEventListener('auth-expired', handleAuthExpired);
-  }, []);
+  // Require valid login session (auto-expires after 3 days) when entering from landing page
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    if (isStoredLoginFresh()) return true;
+    if (localStorage.getItem('tj-auth-token')) {
+      clearStoredAuth();
+    }
+    return false;
+  });
 
   // ── Current user ──────────────────────────────────────────────────
   const [currentUser, setCurrentUser] = useState(null);
+
+  const enforceThreeDaySession = useCallback(async () => {
+    const token = localStorage.getItem('tj-auth-token');
+    if (!token) {
+      setIsAuthenticated(false);
+      return false;
+    }
+    const loginAt = Number(localStorage.getItem('tj-login-at'));
+    const expired = !loginAt || Number.isNaN(loginAt) || Date.now() - loginAt >= AUTH_MAX_AGE_MS;
+    if (expired) {
+      try { await authApi.logout(); } catch {}
+      clearStoredAuth();
+      setIsAuthenticated(false);
+      setCurrentUser(null);
+      setSessionExpiredNotice(true);
+      return false;
+    }
+    return true;
+  }, []);
+
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      clearStoredAuth();
+      setIsAuthenticated(false);
+      setCurrentUser(null);
+    };
+    window.addEventListener('auth-expired', handleAuthExpired);
+
+    const token = localStorage.getItem('tj-auth-token');
+    if (!token) {
+      setIsAuthenticated(false);
+    } else {
+      enforceThreeDaySession().then((fresh) => {
+        if (!fresh) return;
+        authApi.getMe()
+          .then((me) => {
+            setCurrentUser(me);
+            setIsAuthenticated(true);
+            setSessionExpiredNotice(false);
+          })
+          .catch(() => {
+            clearStoredAuth();
+            setIsAuthenticated(false);
+            setCurrentUser(null);
+          });
+      });
+    }
+
+    const onVisibility = () => {
+      if (!document.hidden) enforceThreeDaySession();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const expiryTimer = setInterval(() => {
+      enforceThreeDaySession();
+    }, 60_000);
+
+    return () => {
+      window.removeEventListener('auth-expired', handleAuthExpired);
+      document.removeEventListener('visibilitychange', onVisibility);
+      clearInterval(expiryTimer);
+    };
+  }, [enforceThreeDaySession]);
 
   const fetchCurrentUser = useCallback(() => {
     if (localStorage.getItem('tj-auth-token')) {
@@ -118,9 +178,24 @@ function App() {
 
   const handleLogout = useCallback(async () => {
     try { await authApi.logout(); } catch {}
-    localStorage.removeItem('tj-auth-token');
+    clearStoredAuth();
     setIsAuthenticated(false);
     setCurrentUser(null);
+    setSessionExpiredNotice(false);
+  }, []);
+
+  const handleEnterFromLanding = useCallback(async () => {
+    await enforceThreeDaySession();
+    setShowLanding(false);
+  }, [enforceThreeDaySession]);
+
+  const handleLoginSuccess = useCallback((token) => {
+    if (token) {
+      localStorage.setItem('tj-auth-token', token);
+    }
+    localStorage.setItem('tj-login-at', String(Date.now()));
+    setSessionExpiredNotice(false);
+    setIsAuthenticated(true);
   }, []);
 
   // ── Morning Ritual gate ──────────────────────────────────────────
@@ -163,34 +238,51 @@ function App() {
   // ── Session & 1-Click Connection Handlers ─────────────────────────
   const [sessionStarting, setSessionStarting] = useState(false);
   const [sessionMessage, setSessionMessage]   = useState('');
+  const sessionMsgTimerRef = useRef(null);
   const hasDownloadedBefore = Boolean(
     localStorage.getItem('tj-connector-downloaded') === 'true' || syncToken
   );
 
+  const showSessionMessage = useCallback((msg, durationMs = 4500, onClear) => {
+    if (sessionMsgTimerRef.current) clearTimeout(sessionMsgTimerRef.current);
+    setSessionMessage(msg);
+    if (durationMs > 0) {
+      sessionMsgTimerRef.current = setTimeout(() => {
+        setSessionMessage('');
+        sessionMsgTimerRef.current = null;
+        onClear?.();
+      }, durationMs);
+    }
+  }, []);
+
   const handleStartSession = useCallback(async () => {
+    if (sessionMsgTimerRef.current) {
+      clearTimeout(sessionMsgTimerRef.current);
+      sessionMsgTimerRef.current = null;
+    }
     setSessionStarting(true);
     setSessionMessage('Connecting to MT5...');
-    const activeMode = appConfig.mt5_mode || dash.mt5Mode;
+
+    let activeMode = appConfig.mt5_mode;
+    if (!activeMode) {
+      try { activeMode = (await api.getConfig()).mt5_mode; } catch {}
+    }
+    activeMode = activeMode || dash.mt5Mode;
 
     try {
       // 1. In local desktop mode, connect directly via the FastAPI backend
       if (activeMode === 'local') {
         const res = await api.startSession();
+        await Promise.allSettled([live.refresh?.(), dash.refresh()]);
+        setSessionStarting(false);
         if (res && (res.status === 'connected' || res.mt5_connected)) {
-          setSessionMessage('✅ MT5 Connected successfully!');
-          setTimeout(() => {
-            setSessionStarting(false);
-            setSessionMessage('');
-            dash.refresh();
-          }, 1500);
+          showSessionMessage('✅ MT5 Connected successfully!', 2500);
           return;
         }
-        setSessionMessage(`⚠️ ${res?.detail || 'Could not connect MT5. Check terminal installation or Force Open.'}`);
-        setTimeout(() => {
-          setSessionStarting(false);
-          setSessionMessage('');
-          dash.refresh();
-        }, 4500);
+        showSessionMessage(
+          `⚠️ ${res?.detail || 'Could not connect MT5. Check terminal installation or Force Open.'}`,
+          12000
+        );
         return;
       }
 
@@ -203,11 +295,9 @@ function App() {
         }
         await api.startLocalSession({ sync_token: syncToken, backend_url: window.location.origin });
         await api.startSession();
-        setTimeout(() => {
-          setSessionStarting(false);
-          setSessionMessage('');
-          dash.refresh();
-        }, 2000);
+        await Promise.allSettled([live.refresh?.(), dash.refresh()]);
+        setSessionStarting(false);
+        showSessionMessage('', 0);
         return;
       }
 
@@ -215,12 +305,8 @@ function App() {
       try {
         const res = await api.startSession();
         if (res && res.status === 'session_starting') {
-          setSessionMessage('Signal sent to your PC connector...');
-          setTimeout(() => {
-            setSessionStarting(false);
-            setSessionMessage('');
-            dash.refresh();
-          }, 2500);
+          setSessionStarting(false);
+          showSessionMessage('Signal sent to your PC connector...', 3000, () => dash.refresh());
           return;
         }
       } catch (_) {}
@@ -246,29 +332,19 @@ function App() {
         }
       }
 
+      setSessionStarting(false);
+      await Promise.allSettled([live.refresh?.(), dash.refresh()]);
       if (detected) {
-        setTimeout(() => {
-          setSessionStarting(false);
-          setSessionMessage('');
-          dash.refresh();
-        }, 2000);
+        showSessionMessage('✅ Connector & MT5 connected!', 2500);
       } else {
-        setSessionMessage('Connector not running — use "First Time Setup" to download and start run_connector.bat.');
-        setTimeout(() => {
-          setSessionStarting(false);
-          setSessionMessage('');
-          dash.refresh();
-        }, 4500);
+        showSessionMessage('Connector not running — use "First Time Setup" to download and start run_connector.bat.', 8000);
       }
     } catch (err) {
       console.error('Session start error:', err);
-      setSessionMessage(`⚠️ ${err?.message || 'Could not start MT5 connection.'}`);
-      setTimeout(() => {
-        setSessionStarting(false);
-        setSessionMessage('');
-      }, 4000);
+      setSessionStarting(false);
+      showSessionMessage(`⚠️ ${err?.message || 'Could not start MT5 connection.'}`, 10000);
     }
-  }, [dash, appConfig.mt5_mode, syncToken]);
+  }, [dash, live, appConfig.mt5_mode, syncToken, showSessionMessage]);
 
   // ── Pre-Trade Gate ────────────────────────────────────────────────
   const [preTradeGateOpen, setPreTradeGateOpen] = useState(false);
@@ -318,10 +394,17 @@ function App() {
     syncStatus.connector_connected ||
     syncStatus.connected
   );
-  const isMt5Active = Boolean(
-    live.mt5Connected ||
-    ((appConfig.mt5_mode || dash.mt5Mode) === 'local' && (live.connected || dash.mt5Connected))
-  );
+  const isMt5Active = Boolean(live.mt5Connected);
+
+  useEffect(() => {
+    if (isMt5Active && sessionMessage.startsWith('⚠️')) {
+      if (sessionMsgTimerRef.current) {
+        clearTimeout(sessionMsgTimerRef.current);
+        sessionMsgTimerRef.current = null;
+      }
+      setSessionMessage('');
+    }
+  }, [isMt5Active, sessionMessage]);
   const mt5Connected  = isMt5Active;
   const lockReason    = live.lockReason || syncStatus.lock_reason || '';
   const isRuleLocked  = Boolean(
@@ -370,11 +453,17 @@ function App() {
   const [showLanding, setShowLanding] = useState(true);
 
   if (showLanding) {
-    return <LandingPage onGetStarted={() => setShowLanding(false)} />;
+    return <LandingPage onGetStarted={handleEnterFromLanding} />;
   }
 
   if (!isAuthenticated) {
-    return <LoginPage onLogin={() => setIsAuthenticated(true)} onBack={() => setShowLanding(true)} />;
+    return (
+      <LoginPage
+        onLogin={handleLoginSuccess}
+        onBack={() => setShowLanding(true)}
+        sessionExpired={sessionExpiredNotice}
+      />
+    );
   }
 
   if (ritualRequired) {
@@ -545,6 +634,7 @@ function App() {
             wsStatus={live.wsStatus}
             mt5Mode={appConfig.mt5_mode || dash.mt5Mode}
             onStartSession={handleStartSession}
+            onDismissSessionMessage={() => setSessionMessage('')}
             onOpenOnboarding={() => {
               setOnboardingDismissed(false);
               localStorage.removeItem('tj-onboarding-dismissed');

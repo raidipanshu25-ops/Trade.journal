@@ -89,8 +89,11 @@ _discipline_local = None
 if MT5_MODE == "local":
     try:
         from mt5_service import MT5Service
+        import mt5_service
         _mt5_local = MT5Service(MT5_PATH)
         _discipline_local = DisciplineChecker(_mt5_local)
+        if mt5_service.mt5 is None:
+            logger.error("MetaTrader5 package missing. Run: pip install MetaTrader5 (use Python 3.10-3.13).")
         logger.info("MT5 local mode enabled — will connect to desktop terminal.")
     except ImportError:
         logger.warning("MetaTrader5 package not installed — falling back to cloud mode.")
@@ -473,7 +476,7 @@ class RegisterRequest(BaseModel):
     password: str
 
 @app.post("/api/auth/register")
-def register(req: RegisterRequest):
+def register(req: RegisterRequest, request: Request):
     if not ALLOW_REGISTRATION:
         raise HTTPException(status_code=403, detail="Registration is disabled")
     if not req.username or len(req.username) < 3:
@@ -491,6 +494,9 @@ def register(req: RegisterRequest):
     db.create_user(req.username, req.email, pw_hash, "user")
     user = db.get_user_by_username(req.username)
     token = create_access_token({"sub": user["username"], "user_id": user["id"], "role": "user"})
+    device_info = request.headers.get("User-Agent", "Unknown")
+    ip_address = request.client.host if request.client else "unknown"
+    db.create_session(user["id"], hash_token(token), device_info, ip_address)
     return {"token": token, "username": user["username"], "role": "user"}
 
 
@@ -765,10 +771,17 @@ def health():
         mt5_connected = any(ud.get("connected", False) for ud in _sync_data.values()) if _sync_data else False
     else:
         mt5_connected = len(accounts) > 0
+    mt5_err = ""
+    if MT5_MODE == "local" and _mt5_local:
+        import mt5_service
+        mt5_err = _mt5_local.last_connect_error
+        if not mt5_err and mt5_service.mt5 is None:
+            mt5_err = "MetaTrader5 package is not installed on this server."
     return {
         "status": "ok",
         "mt5_mode": MT5_MODE,
         "mt5_connected": mt5_connected,
+        "mt5_error": mt5_err,
         "metaapi_configured": bool(METAAPI_TOKEN),
         "ai_available": ai.is_available,
         "auth_required": bool(ADMIN_PASSWORD),
@@ -1030,7 +1043,7 @@ async def websocket_live(ws: WebSocket, token: str = None):
             try:
                 if MT5_MODE == "local" and _mt5_local:
                     # ── Local MT5 mode ──
-                    snap = _mt5_local.get_live_snapshot()
+                    snap = await asyncio.to_thread(_mt5_local.get_live_snapshot)
                     hist_flag = _history_updated_flag
                     if hist_flag:
                         _history_updated_flag = False
@@ -1212,7 +1225,7 @@ def _resolve_sync_user(request: Request = None) -> dict:
 @app.get("/api/positions-live")
 async def get_positions_live(request: Request = None):
     if MT5_MODE == "local" and _mt5_local:
-        snap = _mt5_local.get_live_snapshot()
+        snap = await asyncio.to_thread(_mt5_local.get_live_snapshot)
         is_mt5_conn = snap.get("connected", False)
         is_enforced_lock = _mt5_access.should_enforce_close()
         return {

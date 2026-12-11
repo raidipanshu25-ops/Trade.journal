@@ -277,6 +277,7 @@ export function DashboardHome({
   sessionMessage,
   mt5Mode,
   onStartSession,
+  onDismissSessionMessage,
   onOpenOnboarding,
   onRefresh,
 }) {
@@ -476,8 +477,19 @@ export function DashboardHome({
       </header>
 
       {(actionToast || sessionMessage) && (
-        <div className="tj-inline-notice">
+        <div className={`tj-inline-notice ${(sessionMessage || actionToast).includes('⚠️') ? 'warn' : ''}`}>
           <span>{sessionMessage || actionToast}</span>
+          <button
+            type="button"
+            className="tj-inline-notice-close"
+            aria-label="Dismiss message"
+            onClick={() => {
+              setActionToast('');
+              onDismissSessionMessage?.();
+            }}
+          >
+            ×
+          </button>
         </div>
       )}
 

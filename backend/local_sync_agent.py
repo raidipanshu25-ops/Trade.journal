@@ -339,11 +339,27 @@ async def wait_for_backend_auth(backend_url: str = "", sync_token: str = "") -> 
             attempt += 1
 
 # ── MT5 Process & Detection ───────────────────────────────────────────
+def _running_mt5_path() -> str:
+    """Return executable path of a currently running terminal64.exe process, if any."""
+    try:
+        import psutil
+        for p in psutil.process_iter(["name", "exe"]):
+            if "terminal64" in (p.info.get("name") or "").lower() and p.info.get("exe"):
+                return p.info["exe"]
+    except Exception:
+        pass
+    return ""
+
+
 def auto_detect_mt5_path() -> str:
     """Find terminal64.exe across environment, registry, and standard broker directories."""
     env_path = os.environ.get("MT5_PATH", "").strip()
     if env_path and Path(env_path).exists():
         return env_path
+
+    running_path = _running_mt5_path()
+    if running_path and Path(running_path).exists():
+        return running_path
 
     try:
         import winreg
@@ -1011,7 +1027,11 @@ async def live_stream_loop(backend_url: str = "", sync_token: str = "", mt5_path
                             logger.debug(f"Receiver notice: {e}")
                             break
 
-                await asyncio.gather(sender_task(), receiver_task())
+                tasks = [asyncio.create_task(sender_task()), asyncio.create_task(receiver_task())]
+                done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                for t in pending:
+                    t.cancel()
+                _backend_connected = False
 
         except websockets.exceptions.ConnectionClosed as e:
             _backend_connected = False

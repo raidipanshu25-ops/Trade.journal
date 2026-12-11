@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from config import get_local_tz
 from typing import Optional
 import logging
+import threading
 import time
 
 logger = logging.getLogger(__name__)
@@ -21,11 +22,27 @@ import subprocess
 from pathlib import Path
 
 
+def _running_mt5_path() -> str:
+    """Return executable path of a currently running terminal64.exe process, if any."""
+    try:
+        import psutil
+        for p in psutil.process_iter(["name", "exe"]):
+            if "terminal64" in (p.info.get("name") or "").lower() and p.info.get("exe"):
+                return p.info["exe"]
+    except Exception:
+        pass
+    return ""
+
+
 def auto_detect_mt5_path() -> str:
     """Find terminal64.exe across registry, Program Files, and broker folders."""
     env_path = os.environ.get("MT5_PATH", "").strip()
     if env_path and Path(env_path).exists():
         return env_path
+
+    running_path = _running_mt5_path()
+    if running_path and Path(running_path).exists():
+        return running_path
 
     # Check registry
     try:
@@ -157,6 +174,7 @@ class MT5Service:
     """Service class encapsulating all MT5 operations."""
 
     def __init__(self, mt5_path: str = ""):
+        self._connect_lock = threading.RLock()
         self._connected = False
         self._mt5_path = mt5_path or auto_detect_mt5_path()
         self._last_conn_check = 0.0
@@ -187,17 +205,59 @@ class MT5Service:
             except Exception:
                 return False
 
+    def _format_init_error(self, err) -> str:
+        """Translate MetaTrader5 initialize errors into actionable hints plus raw error."""
+        err_code = err[0] if isinstance(err, tuple) and err else None
+        if err_code == -10005:
+            return f"IPC timeout: terminal not responding. Log in inside MT5 and run MT5 and the backend as the same user, neither as Administrator. ({err})"
+        if err_code in (-10003, -10004):
+            return f"Could not reach terminal. Check MT5_PATH in backend/.env. ({err})"
+        if err_code == -6:
+            return f"Authorization failed: log in to an account inside the MT5 terminal. ({err})"
+        return f"MT5 initialize failed: {err}"
+
+    def _run_mt5_initialize(self, kwargs: dict, timeout_sec: float = 20.0) -> tuple[bool, object]:
+        """Run mt5.initialize() in a bounded daemon thread so C IPC hangs cannot deadlock."""
+        result_holder = [None]
+        error_holder = [None]
+
+        def _init_mt5():
+            try:
+                result_holder[0] = mt5.initialize(**kwargs)
+            except Exception as ex:
+                error_holder[0] = ex
+
+        init_thread = threading.Thread(target=_init_mt5, daemon=True)
+        init_thread.start()
+        init_thread.join(timeout=timeout_sec)
+
+        if init_thread.is_alive():
+            return False, "timeout"
+        if error_holder[0] is not None:
+            raise error_holder[0]
+        if result_holder[0]:
+            return True, None
+        return False, mt5.last_error()
+
     # ------------------------------------------------------------------ #
     #  Connection management
     # ------------------------------------------------------------------ #
     def connect(self, launch_if_closed: bool = True) -> bool:
-        """Initialize the MT5 terminal connection.
+        """Initialize the MT5 terminal connection under lock."""
+        with self._connect_lock:
+            if self._connected and self.is_connected:
+                return True      # another thread already connected, do not re-init
+            return self._connect_locked(launch_if_closed)
+
+    def _connect_locked(self, launch_if_closed: bool = True) -> bool:
+        """Initialize the MT5 terminal connection (caller must hold self._connect_lock).
 
         When launch_if_closed is False, attaches only if terminal64.exe is already
         running (prevents background reconnects from popping open a closed terminal).
         """
         self.last_connect_error = ""
         self._last_conn_check = 0.0
+
         if mt5 is None:
             self.last_connect_error = "MetaTrader5 package is not installed on this server."
             self._connected = False
@@ -205,7 +265,10 @@ class MT5Service:
             return False
 
         try:
-            if not self._mt5_path:
+            running_path = _running_mt5_path()
+            if running_path and not os.environ.get("MT5_PATH", "").strip():
+                self._mt5_path = running_path
+            elif not self._mt5_path:
                 self._mt5_path = auto_detect_mt5_path()
 
             was_running = self._is_terminal_running()
@@ -216,13 +279,14 @@ class MT5Service:
                 return False
 
             if self._mt5_path:
-                ensure_mt5_gui_running(self._mt5_path)
+                if not was_running or launch_if_closed:
+                    ensure_mt5_gui_running(self._mt5_path)
                 if not was_running:
-                    # Wait briefly for a freshly launched terminal64.exe to expose its IPC server
-                    deadline = time.time() + 5.0
+                    # Cold-launching terminal64.exe can take several seconds before IPC is ready
+                    deadline = time.time() + 12.0
                     while time.time() < deadline:
                         if self._is_terminal_running():
-                            time.sleep(1.5)
+                            time.sleep(3.5)
                             break
                         time.sleep(0.5)
             elif not was_running:
@@ -231,7 +295,7 @@ class MT5Service:
                 self._last_conn_result = False
                 return False
 
-            # Release any stale connection from a previous process
+            # Release any stale connection from a previous IPC handle
             try:
                 mt5.shutdown()
             except Exception:
@@ -241,48 +305,42 @@ class MT5Service:
             if self._mt5_path:
                 kwargs["path"] = self._mt5_path
 
-            # Run initialize in a daemon thread with timeout — prevents ThreadPoolExecutor
-            # deadlock on shutdown(wait=True) if C-level IPC is frozen
-            import threading
-            result_holder = [None]
-            error_holder = [None]
+            max_attempts = 3 if not was_running else 2
+            last_err = None
+            for attempt in range(1, max_attempts + 1):
+                ok, err = self._run_mt5_initialize(kwargs, timeout_sec=22.0)
+                if ok:
+                    self._connected = True
+                    self._last_conn_result = True
+                    self._last_conn_check = time.time()
+                    self._reconnect_attempts = 0
+                    self._backoff_delay = 5.0
+                    logger.info("MT5 connected successfully")
+                    return True
 
-            def _init_mt5():
-                try:
-                    result_holder[0] = mt5.initialize(**kwargs)
-                except Exception as ex:
-                    error_holder[0] = ex
+                if err == "timeout":
+                    self.last_connect_error = "MT5 initialize timed out after 22s — check if MT5 terminal is showing a login or dialog prompt."
+                    logger.error("MT5 init timed out — terminal may be waiting on a dialog")
+                    self._connected = False
+                    self._last_conn_result = False
+                    return False
 
-            init_thread = threading.Thread(target=_init_mt5, daemon=True)
-            init_thread.start()
-            init_thread.join(timeout=30.0)
+                last_err = err
+                err_code = err[0] if isinstance(err, tuple) and err else None
+                # Permanent broker auth failure (-6) won't succeed on immediate retry
+                if err_code == -6 or "authorization failed" in str(err).lower():
+                    break
+                # Transient IPC startup races (-10003 / -10005) benefit from a short retry
+                if attempt < max_attempts and err_code in (-10003, -10005):
+                    time.sleep(2.5)
+                    continue
+                break
 
-            if init_thread.is_alive():
-                self.last_connect_error = "MT5 initialize timed out after 30s — check if MT5 terminal is showing a login or dialog prompt."
-                logger.error("MT5 init timed out after 30s — terminal may be unresponsive")
-                self._connected = False
-                self._last_conn_result = False
-                return False
-
-            if error_holder[0] is not None:
-                raise error_holder[0]
-
-            result = result_holder[0]
-
-            if not result:
-                err = mt5.last_error()
-                self.last_connect_error = f"MT5 initialize failed: {err}"
-                logger.error(f"MT5 init failed: {err}")
-                self._connected = False
-                self._last_conn_result = False
-                return False
-            self._connected = True
-            self._last_conn_result = True
-            self._last_conn_check = time.time()
-            self._reconnect_attempts = 0
-            self._backoff_delay = 5.0
-            logger.info("MT5 connected successfully")
-            return True
+            self.last_connect_error = self._format_init_error(last_err)
+            logger.error(f"MT5 init failed: {last_err}")
+            self._connected = False
+            self._last_conn_result = False
+            return False
         except Exception as e:
             self.last_connect_error = str(e)
             logger.error(f"MT5 connection error: {e}")
@@ -317,7 +375,10 @@ class MT5Service:
                 self._is_reconnecting = False
                 return True
             else:
-                self._backoff_delay = min(self._backoff_delay * 1.5, 30.0)
+                if "authorization failed" in self.last_connect_error.lower():
+                    self._backoff_delay = 30.0
+                else:
+                    self._backoff_delay = min(self._backoff_delay * 1.5, 30.0)
                 self._is_reconnecting = False
                 return False
         except Exception as e:
@@ -328,47 +389,101 @@ class MT5Service:
 
     def disconnect(self):
         """Shutdown the MT5 connection."""
-        try:
-            if mt5 is not None:
-                mt5.shutdown()
-        except Exception:
-            pass
-        self._connected = False
-        self._last_conn_result = False
-        self._last_conn_check = 0.0
+        with self._connect_lock:
+            try:
+                if mt5 is not None:
+                    mt5.shutdown()
+            except Exception:
+                pass
+            self._connected = False
+            self._last_conn_result = False
+            self._last_conn_check = 0.0
 
     @property
     def is_connected(self) -> bool:
         """Check if MT5 terminal is available (cached for 5s)."""
-        if not self._connected:
-            return False
-        now = time.time()
-        if now - self._last_conn_check < 5.0:
-            return self._last_conn_result
-        try:
-            info = mt5.terminal_info()
-            self._last_conn_result = info is not None
-            self._last_conn_check = now
-            return self._last_conn_result
-        except Exception:
-            self._connected = False
-            self._last_conn_result = False
-            self._last_conn_check = now
-            return False
+        with self._connect_lock:
+            if not self._connected:
+                return False
+            now = time.time()
+            if now - self._last_conn_check < 5.0:
+                return self._last_conn_result
+            try:
+                info = mt5.terminal_info()
+                alive = info is not None
+                if not alive:
+                    self._connected = False
+                self._last_conn_result = alive
+                self._last_conn_check = now
+                return alive
+            except Exception:
+                self._connected = False
+                self._last_conn_result = False
+                self._last_conn_check = now
+                return False
 
     # ------------------------------------------------------------------ #
     #  Account info
     # ------------------------------------------------------------------ #
     def get_live_snapshot(self) -> dict:
         """Fast snapshot for WebSocket streaming — positions + account only."""
-        if not self.is_connected:
-            return {"connected": False, "positions": [], "account": None}
+        with self._connect_lock:
+            if not self.is_connected:
+                return {"connected": False, "positions": [], "account": None}
 
-        # Account
-        info = mt5.account_info()
-        account = None
-        if info:
-            account = {
+            # Account
+            info = mt5.account_info()
+            account = None
+            if info:
+                account = {
+                    "balance": info.balance,
+                    "equity": info.equity,
+                    "margin": info.margin,
+                    "free_margin": info.margin_free,
+                    "profit": info.profit,
+                    "leverage": info.leverage,
+                    "currency": info.currency,
+                }
+
+            # Positions
+            positions = mt5.positions_get()
+            pos_list = []
+            if positions:
+                now = datetime.now(get_local_tz())
+                for p in positions:
+                    open_time = datetime.fromtimestamp(p.time, tz=get_local_tz())
+                    duration = max(0.0, (now - open_time).total_seconds() / 60.0)
+                    pos_list.append({
+                        "ticket": p.ticket,
+                        "symbol": p.symbol,
+                        "type": "BUY" if p.type == mt5.ORDER_TYPE_BUY else "SELL",
+                        "volume": p.volume,
+                        "open_price": p.price_open,
+                        "current_price": p.price_current,
+                        "profit": p.profit,
+                        "sl": p.sl,
+                        "tp": p.tp,
+                        "duration_minutes": round(duration, 1),
+                        "comment": p.comment or "",
+                        "open_time": open_time.isoformat(),
+                    })
+
+            return {
+                "connected": True,
+                "account": account,
+                "positions": pos_list,
+                "timestamp": datetime.now(get_local_tz()).isoformat(),
+            }
+
+    def get_account_info(self) -> Optional[dict]:
+        """Fetch current account details."""
+        with self._connect_lock:
+            if not self.is_connected:
+                return None
+            info = mt5.account_info()
+            if info is None:
+                return None
+            return {
                 "balance": info.balance,
                 "equity": info.equity,
                 "margin": info.margin,
@@ -376,88 +491,42 @@ class MT5Service:
                 "profit": info.profit,
                 "leverage": info.leverage,
                 "currency": info.currency,
+                "server": info.server,
+                "name": info.name,
             }
-
-        # Positions
-        positions = mt5.positions_get()
-        pos_list = []
-        if positions:
-            now = datetime.now(get_local_tz())
-            for p in positions:
-                open_time = datetime.fromtimestamp(p.time, tz=get_local_tz())
-                duration = max(0.0, (now - open_time).total_seconds() / 60.0)
-                pos_list.append({
-                    "ticket": p.ticket,
-                    "symbol": p.symbol,
-                    "type": "BUY" if p.type == mt5.ORDER_TYPE_BUY else "SELL",
-                    "volume": p.volume,
-                    "open_price": p.price_open,
-                    "current_price": p.price_current,
-                    "profit": p.profit,
-                    "sl": p.sl,
-                    "tp": p.tp,
-                    "duration_minutes": round(duration, 1),
-                    "comment": p.comment or "",
-                    "open_time": open_time.isoformat(),
-                })
-
-        return {
-            "connected": True,
-            "account": account,
-            "positions": pos_list,
-            "timestamp": datetime.now(get_local_tz()).isoformat(),
-        }
-
-    def get_account_info(self) -> Optional[dict]:
-        """Fetch current account details."""
-        if not self.is_connected:
-            return None
-        info = mt5.account_info()
-        if info is None:
-            return None
-        return {
-            "balance": info.balance,
-            "equity": info.equity,
-            "margin": info.margin,
-            "free_margin": info.margin_free,
-            "profit": info.profit,
-            "leverage": info.leverage,
-            "currency": info.currency,
-            "server": info.server,
-            "name": info.name,
-        }
 
     # ------------------------------------------------------------------ #
     #  Active / open positions
     # ------------------------------------------------------------------ #
     def get_open_positions(self) -> list[dict]:
         """Return all currently open positions."""
-        if not self.is_connected:
-            return []
-        positions = mt5.positions_get()
-        if positions is None:
-            return []
+        with self._connect_lock:
+            if not self.is_connected:
+                return []
+            positions = mt5.positions_get()
+            if positions is None:
+                return []
 
-        result = []
-        now = datetime.now(get_local_tz())
-        for p in positions:
-            open_time = datetime.fromtimestamp(p.time, tz=get_local_tz())
-            duration = max(0.0, (now - open_time).total_seconds() / 60.0)
-            result.append({
-                "ticket": p.ticket,
-                "symbol": p.symbol,
-                "type": "BUY" if p.type == mt5.ORDER_TYPE_BUY else "SELL",
-                "volume": p.volume,
-                "open_price": p.price_open,
-                "current_price": p.price_current,
-                "open_time": open_time.isoformat(),
-                "duration_minutes": round(duration, 1),
-                "profit": p.profit,
-                "sl": p.sl,
-                "tp": p.tp,
-                "comment": p.comment or "",
-            })
-        return result
+            result = []
+            now = datetime.now(get_local_tz())
+            for p in positions:
+                open_time = datetime.fromtimestamp(p.time, tz=get_local_tz())
+                duration = max(0.0, (now - open_time).total_seconds() / 60.0)
+                result.append({
+                    "ticket": p.ticket,
+                    "symbol": p.symbol,
+                    "type": "BUY" if p.type == mt5.ORDER_TYPE_BUY else "SELL",
+                    "volume": p.volume,
+                    "open_price": p.price_open,
+                    "current_price": p.price_current,
+                    "open_time": open_time.isoformat(),
+                    "duration_minutes": round(duration, 1),
+                    "profit": p.profit,
+                    "sl": p.sl,
+                    "tp": p.tp,
+                    "comment": p.comment or "",
+                })
+            return result
 
     def close_position(self, position_id: int, volume: Optional[float] = None) -> dict:
         """Close a specific open position (fully or partially)."""
@@ -539,38 +608,39 @@ class MT5Service:
     # ------------------------------------------------------------------ #
     def get_deals(self, from_date: datetime, to_date: datetime) -> list[dict]:
         """Fetch closed deals in a date range."""
-        if not self.is_connected:
-            return []
-        # Ensure naive datetimes without timezone offset for MT5 API
-        if hasattr(from_date, 'tzinfo') and from_date.tzinfo is not None:
-            from_date = from_date.replace(tzinfo=None)
-        if hasattr(to_date, 'tzinfo') and to_date.tzinfo is not None:
-            to_date = to_date.replace(tzinfo=None)
-        deals = mt5.history_deals_get(from_date, to_date)
-        if deals is None:
-            return []
+        with self._connect_lock:
+            if not self.is_connected:
+                return []
+            # Ensure naive datetimes without timezone offset for MT5 API
+            if hasattr(from_date, 'tzinfo') and from_date.tzinfo is not None:
+                from_date = from_date.replace(tzinfo=None)
+            if hasattr(to_date, 'tzinfo') and to_date.tzinfo is not None:
+                to_date = to_date.replace(tzinfo=None)
+            deals = mt5.history_deals_get(from_date, to_date)
+            if deals is None:
+                return []
 
-        results = []
-        for d in deals:
-            # Skip balance / credit entries
-            if d.type > 1:
-                continue
-            results.append({
-                "ticket": d.ticket,
-                "order": d.order,
-                "symbol": d.symbol,
-                "type": "BUY" if d.type == 0 else "SELL",
-                "volume": d.volume,
-                "price": d.price,
-                "profit": d.profit,
-                "commission": d.commission,
-                "swap": d.swap,
-                "time": datetime.fromtimestamp(d.time, tz=get_local_tz()).isoformat(),
-                "comment": d.comment or "",
-                "entry": d.entry,  # 0=IN, 1=OUT, 2=INOUT, 3=OUT_BY
-                "position_id": d.position_id,
-            })
-        return results
+            results = []
+            for d in deals:
+                # Skip balance / credit entries
+                if d.type > 1:
+                    continue
+                results.append({
+                    "ticket": d.ticket,
+                    "order": d.order,
+                    "symbol": d.symbol,
+                    "type": "BUY" if d.type == 0 else "SELL",
+                    "volume": d.volume,
+                    "price": d.price,
+                    "profit": d.profit,
+                    "commission": d.commission,
+                    "swap": d.swap,
+                    "time": datetime.fromtimestamp(d.time, tz=get_local_tz()).isoformat(),
+                    "comment": d.comment or "",
+                    "entry": d.entry,  # 0=IN, 1=OUT, 2=INOUT, 3=OUT_BY
+                    "position_id": d.position_id,
+                })
+            return results
 
     def get_today_deals(self) -> list[dict]:
         """Convenience: closed deals for today."""
@@ -580,26 +650,27 @@ class MT5Service:
 
     def get_orders_today(self) -> list[dict]:
         """Get history orders for today (gives open_time for duration calc)."""
-        if not self.is_connected:
-            return []
-        now = datetime.now()  # Naive datetime for MT5 API
-        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        orders = mt5.history_orders_get(start, now)
-        if orders is None:
-            return []
-        return [
-            {
-                "ticket": o.ticket,
-                "symbol": o.symbol,
-                "type": "BUY" if o.type in (0, 2, 4) else "SELL",
-                "volume_initial": o.volume_initial,
-                "time_setup": datetime.fromtimestamp(o.time_setup, tz=get_local_tz()).isoformat(),
-                "time_done": datetime.fromtimestamp(o.time_done, tz=get_local_tz()).isoformat() if o.time_done else None,
-                "state": o.state,
-                "comment": o.comment or "",
-            }
-            for o in orders
-        ]
+        with self._connect_lock:
+            if not self.is_connected:
+                return []
+            now = datetime.now()  # Naive datetime for MT5 API
+            start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            orders = mt5.history_orders_get(start, now)
+            if orders is None:
+                return []
+            return [
+                {
+                    "ticket": o.ticket,
+                    "symbol": o.symbol,
+                    "type": "BUY" if o.type in (0, 2, 4) else "SELL",
+                    "volume_initial": o.volume_initial,
+                    "time_setup": datetime.fromtimestamp(o.time_setup, tz=get_local_tz()).isoformat(),
+                    "time_done": datetime.fromtimestamp(o.time_done, tz=get_local_tz()).isoformat() if o.time_done else None,
+                    "state": o.state,
+                    "comment": o.comment or "",
+                }
+                for o in orders
+            ]
 
     # ------------------------------------------------------------------ #
     #  Daily statistics helper
@@ -639,7 +710,8 @@ class MT5Service:
                 # If IN deal is missing (cross-day trade), fetch via position lookup
                 if in_deal is None and pid > 0:
                     try:
-                        pid_deals = mt5.history_deals_get(position=pid)
+                        with self._connect_lock:
+                            pid_deals = mt5.history_deals_get(position=pid)
                         if pid_deals:
                             for d in pid_deals:
                                 if d.entry == 0:
