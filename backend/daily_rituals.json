@@ -102,5 +102,18 @@
       "Trade newyork session only (19:00\u201322:00), max 1 trade(s)"
     ],
     "user": "local"
+  },
+  "2026-12-11": {
+    "completed": true,
+    "completed_at": "2026-12-11T02:54:49.713576+00:00",
+    "intention": "dtjutduyj",
+    "rules_confirmed": [
+      "Max lot size: 0.5 lots",
+      "Max daily loss: 0.8%",
+      "Trade london session only (13:00\u201316:30), max 1 trade(s)",
+      "Trade asia session only (05:30\u201312:00), max 1 trade(s)",
+      "Trade newyork session only (19:00\u201322:00), max 1 trade(s)"
+    ],
+    "user": "local"
   }
 }

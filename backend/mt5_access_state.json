@@ -8,14 +8,14 @@
   "daily_loss_pct": 0.0,
   "daily_pnl": 0,
   "account_balance": 0.0,
-  "mt5_is_open": false,
+  "mt5_is_open": true,
   "open_positions_count": 0,
-  "current_session": null,
-  "reason": "\u23f3 Outside of active trading sessions (Monitor only \u2014 auto-close disabled)",
+  "current_session": "asia",
+  "reason": "\u2705 Asia session OPEN (0/1 trades)",
   "manual_override": null,
   "override_initial_trades": 0,
   "total_entries": 0,
-  "last_checked": "2026-12-11T01:18:59.147953+05:30",
+  "last_checked": "2026-12-11T11:34:50.915447+05:30",
   "log": [
     "[00:00:17] \ud83c\udf05 New trading day started"
   ],
